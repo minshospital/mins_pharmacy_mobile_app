@@ -386,6 +386,14 @@ authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 
+[functions.razorpay-webhook]
+# Razorpay cannot send a Supabase JWT. The function verifies the webhook signature instead.
+verify_jwt = false
+
+[functions.sync-stock]
+# Called by a schedule with the service role key, which the function checks itself.
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

@@ -219,6 +219,8 @@ pnpm format       # Prettier
 pnpm exec supabase start       # local Supabase stack (needs Docker Desktop running)
 pnpm exec supabase test db     # pgTAP RLS tests in supabase/tests/database
 pnpm exec supabase db push --remote   # apply migrations to the linked project (default target is local)
+pnpm exec supabase functions serve    # run Edge Functions locally (needs Docker Desktop running)
+pnpm exec supabase functions deploy <name>   # deploy one Edge Function to the linked project
 ```
 
-The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Add `pnpm dev` here once the apps exist.
+The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Edge Functions live in `supabase/functions` and import pure logic from `packages/shared` (relative imports carry `.ts` extensions so Deno can resolve them). Keep decision logic in `packages/shared` behind ports and keep the functions thin. Add `pnpm dev` here once the apps exist.
