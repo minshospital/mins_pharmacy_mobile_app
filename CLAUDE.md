@@ -218,7 +218,7 @@ pnpm test         # Vitest in every package
 pnpm format       # Prettier
 pnpm exec supabase start       # local Supabase stack (needs Docker Desktop running)
 pnpm exec supabase test db     # pgTAP RLS tests in supabase/tests/database
-pnpm exec supabase db push     # apply migrations to the linked dev project
+pnpm exec supabase db push --remote   # apply migrations to the linked project (default target is local)
 ```
 
 The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Add `pnpm dev` here once the apps exist.
