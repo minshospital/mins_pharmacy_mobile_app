@@ -1,4 +1,4 @@
-import type { Invoice, Medicine, Stock } from "./schemas";
+import type { Invoice, Medicine, Stock } from "./schemas.ts";
 
 export type PharmacyError =
   | { code: "unavailable"; message: string }

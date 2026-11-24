@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AddressSchema, InvoiceSchema } from "./schemas";
-import { MockPharmacyProvider } from "./mock-pharmacy-provider";
+import { AddressSchema, InvoiceSchema } from "./schemas.ts";
+import { MockPharmacyProvider } from "./mock-pharmacy-provider.ts";
 
 const validInvoice = {
   invoiceNumber: "INV-1",

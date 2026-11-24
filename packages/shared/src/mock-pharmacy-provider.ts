@@ -1,5 +1,5 @@
-import type { PharmacyProvider, PharmacyResult } from "./pharmacy-provider";
-import { InvoiceSchema, type Invoice, type Medicine, type Stock } from "./schemas";
+import type { PharmacyProvider, PharmacyResult } from "./pharmacy-provider.ts";
+import { InvoiceSchema, type Invoice, type Medicine, type Stock } from "./schemas.ts";
 
 const MEDICINES: Medicine[] = [
   {

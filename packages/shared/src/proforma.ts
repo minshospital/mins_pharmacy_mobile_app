@@ -1,5 +1,5 @@
-import { assertPaise, type Paise } from "./money";
-import type { Invoice } from "./schemas";
+import { assertPaise, type Paise } from "./money.ts";
+import type { Invoice } from "./schemas.ts";
 
 export interface ProformaLine {
   medicineId: string;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compareInvoiceToProforma, calculateProforma, type ProformaLine } from "./proforma";
-import { formatRupees } from "./money";
-import type { Invoice } from "./schemas";
+import { compareInvoiceToProforma, calculateProforma, type ProformaLine } from "./proforma.ts";
+import { formatRupees } from "./money.ts";
+import type { Invoice } from "./schemas.ts";
 
 const lines: ProformaLine[] = [
   {

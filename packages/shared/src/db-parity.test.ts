@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACTOR_ROLES, ORDER_STATES, listTransitions } from "./order-state";
+import { ACTOR_ROLES, ORDER_STATES, listTransitions } from "./order-state.ts";
 
 const migrationsDir = new URL("../../../supabase/migrations/", import.meta.url);
 
