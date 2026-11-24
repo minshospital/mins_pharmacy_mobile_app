@@ -216,6 +216,9 @@ pnpm lint         # ESLint across the repo
 pnpm typecheck    # tsc in every package
 pnpm test         # Vitest in every package
 pnpm format       # Prettier
+pnpm exec supabase start       # local Supabase stack (needs Docker Desktop running)
+pnpm exec supabase test db     # pgTAP RLS tests in supabase/tests/database
+pnpm exec supabase db push     # apply migrations to the linked dev project
 ```
 
-Add `pnpm dev` and `supabase db push` here once the apps and migrations exist.
+The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Add `pnpm dev` here once the apps exist.

@@ -125,6 +125,27 @@ const REASON_REQUIRED: ReadonlySet<OrderState> = new Set([
   "delivery_failed",
 ]);
 
+export interface TransitionRule {
+  from: OrderState;
+  to: OrderState;
+  roles: readonly ActorRole[];
+  reasonRequired: boolean;
+}
+
+// Flat view of the table, used to check that the database copy of the rules has not drifted.
+export function listTransitions(): TransitionRule[] {
+  return (
+    Object.entries(TRANSITIONS) as [OrderState, Partial<Record<OrderState, readonly ActorRole[]>>][]
+  ).flatMap(([from, targets]) =>
+    (Object.entries(targets) as [OrderState, readonly ActorRole[]][]).map(([to, roles]) => ({
+      from,
+      to,
+      roles,
+      reasonRequired: REASON_REQUIRED.has(to),
+    })),
+  );
+}
+
 export function allowedNextStates(from: OrderState): OrderState[] {
   return Object.keys(TRANSITIONS[from] ?? {}) as OrderState[];
 }
