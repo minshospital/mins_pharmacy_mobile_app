@@ -4,7 +4,7 @@ Guidance for Claude Code when working on this repository.
 
 ## Project overview
 
-A single-pharmacy medicine delivery app for India. The customer uploads a photo of a prescription, a registered pharmacist verifies it and sends a proforma invoice, the customer approves and pays online or by cash on delivery (COD), and the pharmacy delivers.
+A single-pharmacy medicine delivery app for India. The customer uploads a photo of a prescription, a registered pharmacist verifies it and sends a proforma invoice, the customer approves and pays by cash on delivery (COD), and the pharmacy delivers. Online payment (Razorpay) is built but deferred until after launch.
 
 - All medicines come from ONE pharmacy. There is no multi-vendor logic.
 - The pharmacy's existing software remains the source of truth for stock, prices, GST rates and final tax invoices. This app only reads that data through its API (invoices are created in the pharmacy software, then pulled in). Do NOT build an inventory module or a GST invoice generator.
@@ -17,7 +17,7 @@ A single-pharmacy medicine delivery app for India. The customer uploads a photo 
 | Customer app (Android first, iOS later)        | Expo (React Native), TypeScript, Expo Router                             |
 | Pharmacist, admin and rider web dashboard      | Next.js (App Router), TypeScript                                         |
 | Database, auth, file storage, server functions | Supabase (PostgreSQL, Auth, Storage, Row Level Security, Edge Functions) |
-| Online payments                                | Razorpay (UPI, cards, net banking)                                       |
+| Online payments (later, not at launch)         | Razorpay (UPI, cards, net banking)                                       |
 | Messaging                                      | Expo push notifications; WhatsApp via Meta Cloud API for key events only |
 | Validation                                     | Zod, shared between apps                                                 |
 | Builds and updates                             | EAS Build and EAS Update                                                 |
@@ -38,7 +38,7 @@ supabase/          migrations, seed data, edge functions, RLS tests
 3. Pharmacist builds a proforma from live pharmacy stock and prices, flagging out-of-stock items and substitutes.
 4. Customer approves, edits or rejects the proforma.
 5. On approval, stock is re-checked live. The pharmacist creates the invoice in the pharmacy software (never in this app) and enters the invoice number in the dashboard. The app then pulls the invoice details and PDF by that number and stores them.
-6. Customer pays online or chooses COD.
+6. Customer chooses COD (online payment is deferred; the `paid` path stays in the state machine for later).
 7. Pharmacy packs the order, a rider delivers it, and a delivery OTP confirms handover. COD cash is recorded.
 
 Order states (keep ONE state machine in `packages/shared`, and make every transition go through it):
@@ -55,7 +55,7 @@ Customer app
 - Prescription photo upload (several photos per order)
 - Saved addresses and delivery pincode check
 - Proforma review: approve, reject or request changes
-- Online payment (UPI, cards) and cash on delivery
+- Cash on delivery (online payment is Phase 2)
 - Live order status and push notifications
 - Order history and invoice download
 
@@ -100,6 +100,7 @@ Compliance and security
 
 ### Phase 2 (later)
 
+- Online payment (UPI, cards) via Razorpay. The signature check, idempotent payment events and `razorpay-webhook` Edge Function already exist but are not deployed; only deploy them and set the Razorpay secrets when this is switched on
 - Reorder from a past prescription
 - OTC and wellness product catalog with cart
 - Refill reminders
@@ -179,7 +180,7 @@ Testing and quality
 Git and workflow
 
 - Small, focused commits with conventional messages (`feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `docs:`).
-- Work on feature branches and open pull requests. Never commit directly to `main`.
+- Work on feature branches and open pull requests. Never commit directly to `master`.
 - Never commit secrets, keys, `.env` files, or real patient data. Use fake data for seeds and tests.
 - Update this file when the stack, features, or rules change.
 
