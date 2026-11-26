@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatIst, proformaErrorMessage, transitionErrorMessage } from "./display.ts";
+import {
+  approveProformaMessage,
+  formatIst,
+  proformaErrorMessage,
+  transitionErrorMessage,
+} from "./display.ts";
 
 describe("formatIst", () => {
   it("shows a UTC instant in Asia/Kolkata time", () => {
@@ -39,6 +44,18 @@ describe("proformaErrorMessage", () => {
   it("falls back to transition messages", () => {
     expect(proformaErrorMessage("invalid_transition")).toBe(
       transitionErrorMessage("invalid_transition"),
+    );
+  });
+});
+
+describe("approveProformaMessage", () => {
+  it("explains a stock change in plain language", () => {
+    expect(approveProformaMessage("stock_changed")).toMatch(/no longer available/);
+  });
+
+  it("falls back to a generic message", () => {
+    expect(approveProformaMessage("something_else")).toBe(
+      "We could not approve the proforma. Please try again.",
     );
   });
 });

@@ -7,6 +7,7 @@ export * from "./mock-pharmacy-provider.ts";
 export * from "./razorpay.ts";
 export * from "./payment-events.ts";
 export * from "./cod.ts";
+export * from "./approve-proforma.ts";
 export * from "./manual-invoice-provider.ts";
 export * from "./invoice-link.ts";
 export * from "./stock-sync.ts";

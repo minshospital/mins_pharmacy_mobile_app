@@ -35,6 +35,19 @@ const PROFORMA_MESSAGES: Record<string, string> = {
   invalid_lines: "Some lines are not valid. Check the quantities.",
 };
 
+const APPROVE_MESSAGES: Record<string, string> = {
+  already_approved: "You have already approved this proforma.",
+  not_awaiting_approval:
+    "This proforma can no longer be approved. Refresh to see the latest status.",
+  stock_changed:
+    "Some medicines are no longer available in the quantity quoted. Ask the pharmacist for changes.",
+};
+
+// Outcomes returned by the approve-proforma function, shown to the customer.
+export function approveProformaMessage(outcome: string): string {
+  return APPROVE_MESSAGES[outcome] ?? "We could not approve the proforma. Please try again.";
+}
+
 // Error codes raised by send_proforma; anything else is a transition error.
 export function proformaErrorMessage(code: string): string {
   return PROFORMA_MESSAGES[code] ?? transitionErrorMessage(code);
