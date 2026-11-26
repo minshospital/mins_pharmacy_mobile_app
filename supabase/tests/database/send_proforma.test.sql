@@ -3,6 +3,7 @@
 -- All data below is fake.
 begin;
 select * from no_plan();
+set client_min_messages = warning;
 
 -- Start from empty tables so seed data or local try-out rows cannot change the results below.
 -- The rollback at the end restores them.
