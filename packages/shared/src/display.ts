@@ -26,3 +26,16 @@ const TRANSITION_MESSAGES: Record<string, string> = {
 export function transitionErrorMessage(code: string): string {
   return TRANSITION_MESSAGES[code] ?? "Could not update the order. Please try again.";
 }
+
+const PROFORMA_MESSAGES: Record<string, string> = {
+  schedule_x_blocked: "Schedule X medicines cannot be sold through the app. Remove them.",
+  medicine_not_found: "A medicine is no longer in the pharmacy list. Search for it again.",
+  no_items_in_stock: "None of the medicines are in stock. Add at least one in-stock item.",
+  duplicate_medicine: "Each medicine can only be added once.",
+  invalid_lines: "Some lines are not valid. Check the quantities.",
+};
+
+// Error codes raised by send_proforma; anything else is a transition error.
+export function proformaErrorMessage(code: string): string {
+  return PROFORMA_MESSAGES[code] ?? transitionErrorMessage(code);
+}

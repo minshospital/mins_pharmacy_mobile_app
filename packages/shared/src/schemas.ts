@@ -64,3 +64,24 @@ export const StockSchema = z.object({
   expiry: z.string().regex(/^\d{4}-\d{2}$/),
 });
 export type Stock = z.infer<typeof StockSchema>;
+
+// What a pharmacist sends: medicines and quantities only. Prices and stock come from the
+// pharmacy cache on the server (send_proforma), never from the client.
+export const ProformaLineInputSchema = z.object({
+  medicineId: z.string().min(1).max(100),
+  quantity: z.number().int().min(1).max(999),
+  substituteFor: z.string().trim().max(200).optional(),
+});
+export type ProformaLineInput = z.infer<typeof ProformaLineInputSchema>;
+
+export const SendProformaInputSchema = z.object({
+  orderId: z.string().uuid(),
+  lines: z
+    .array(ProformaLineInputSchema)
+    .min(1, "Add at least one medicine")
+    .max(50, "A proforma can have at most 50 lines")
+    .refine((lines) => new Set(lines.map((l) => l.medicineId)).size === lines.length, {
+      message: "Each medicine can only be added once",
+    }),
+});
+export type SendProformaInput = z.infer<typeof SendProformaInputSchema>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatIst, transitionErrorMessage } from "./display.ts";
+import { formatIst, proformaErrorMessage, transitionErrorMessage } from "./display.ts";
 
 describe("formatIst", () => {
   it("shows a UTC instant in Asia/Kolkata time", () => {
@@ -24,6 +24,21 @@ describe("transitionErrorMessage", () => {
   it("falls back to a generic message for unknown codes", () => {
     expect(transitionErrorMessage("something_else")).toBe(
       "Could not update the order. Please try again.",
+    );
+  });
+});
+
+describe("proformaErrorMessage", () => {
+  it("maps send_proforma codes to plain messages", () => {
+    expect(proformaErrorMessage("schedule_x_blocked")).toBe(
+      "Schedule X medicines cannot be sold through the app. Remove them.",
+    );
+    expect(proformaErrorMessage("no_items_in_stock")).toContain("in stock");
+  });
+
+  it("falls back to transition messages", () => {
+    expect(proformaErrorMessage("invalid_transition")).toBe(
+      transitionErrorMessage("invalid_transition"),
     );
   });
 });
