@@ -3,6 +3,12 @@
 begin;
 select * from no_plan();
 
+-- Start from empty tables so seed data or local try-out rows cannot change the counts below.
+-- The rollback at the end restores them.
+truncate public.profiles, public.medicines_cache, public.stock_cache, public.settings,
+  public.pharmacy_sync_log, public.prescription_access_log cascade;
+delete from auth.users;
+
 create schema tests;
 grant usage on schema tests to anon, authenticated;
 
@@ -105,7 +111,8 @@ insert into public.payments (order_id, method, amount_paise) values
 insert into public.deliveries (order_id, rider_id, delivery_otp_hash) values
   ('20000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000e1', 'hash');
 
-insert into public.settings (key, value) values ('delivery_fee_paise', '3000');
+insert into public.settings (key, value) values ('delivery_fee_paise', '3000')
+  on conflict (key) do update set value = excluded.value;
 insert into public.medicines_cache (id, name, mrp_paise, gst_rate_percent, schedule)
   values ('med-1', 'Test medicine', 1000, 12, 'OTC');
 insert into public.stock_cache (medicine_id, batch, quantity, expiry)
