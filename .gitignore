@@ -6,3 +6,6 @@ dist/
 .remember/
 *.log
 .DS_Store
+.next/
+next-env.d.ts
+*.tsbuildinfo

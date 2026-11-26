@@ -222,6 +222,10 @@ pnpm exec supabase test db     # pgTAP RLS tests in supabase/tests/database
 pnpm exec supabase db push --remote   # apply migrations to the linked project (default target is local)
 pnpm exec supabase functions serve    # run Edge Functions locally (needs Docker Desktop running)
 pnpm exec supabase functions deploy <name>   # deploy one Edge Function to the linked project
+pnpm --filter @minshospital/dashboard dev    # staff dashboard on http://localhost:3000 (needs apps/dashboard/.env.local)
+pnpm --filter @minshospital/mobile start     # Expo dev server for the customer app
 ```
 
-The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Edge Functions live in `supabase/functions` and import pure logic from `packages/shared` (relative imports carry `.ts` extensions so Deno can resolve them). Keep decision logic in `packages/shared` behind ports and keep the functions thin. Add `pnpm dev` here once the apps exist.
+Staff sign in to the dashboard with email and password; customers use phone OTP in the mobile app. A new auth user is always a `customer`. An admin sets `profiles.role` for staff server-side. The dashboard reads Supabase env vars on the server only (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) and uses the service role only to sign prescription URLs after `log_prescription_view` has passed. Next.js 16 uses `src/proxy.ts` (formerly middleware) for session refresh.
+
+The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Edge Functions live in `supabase/functions` and import pure logic from `packages/shared` (relative imports carry `.ts` extensions so Deno can resolve them). Keep decision logic in `packages/shared` behind ports and keep the functions thin.
