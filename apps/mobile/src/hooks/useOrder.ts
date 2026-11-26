@@ -1,0 +1,107 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+
+export type ProformaLineView = {
+  id: string;
+  name: string;
+  quantity: number;
+  unitPricePaise: number;
+  inStock: boolean;
+  substituteFor: string | null;
+};
+
+export type ProformaView = {
+  id: string;
+  version: number;
+  subtotalPaise: number;
+  gstIncludedPaise: number;
+  deliveryFeePaise: number;
+  totalPaise: number;
+  lines: ProformaLineView[];
+};
+
+export type OrderDetail = { id: string; status: string; createdAt: string };
+
+async function loadLatestProforma(orderId: string): Promise<ProformaView | null> {
+  const { data: proforma, error } = await supabase
+    .from("proformas")
+    .select("id, version, subtotal_paise, gst_included_paise, delivery_fee_paise, total_paise")
+    .eq("order_id", orderId)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (!proforma) return null;
+
+  const { data: lines, error: linesError } = await supabase
+    .from("proforma_lines")
+    .select("id, name, quantity, unit_price_paise, in_stock, substitute_for")
+    .eq("proforma_id", proforma.id)
+    .order("name");
+  if (linesError) throw linesError;
+
+  return {
+    id: proforma.id,
+    version: proforma.version,
+    subtotalPaise: Number(proforma.subtotal_paise),
+    gstIncludedPaise: Number(proforma.gst_included_paise),
+    deliveryFeePaise: Number(proforma.delivery_fee_paise),
+    totalPaise: Number(proforma.total_paise),
+    lines: lines.map((line) => ({
+      id: line.id,
+      name: line.name,
+      quantity: line.quantity,
+      unitPricePaise: Number(line.unit_price_paise),
+      inStock: line.in_stock,
+      substituteFor: line.substitute_for,
+    })),
+  };
+}
+
+export function useOrder(orderId: string) {
+  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [proforma, setProforma] = useState<ProformaView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const { data, error: orderError } = await supabase
+        .from("orders")
+        .select("id, status, created_at")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (orderError) throw orderError;
+      if (!data) {
+        setError("We could not find this order.");
+      } else {
+        setOrder({ id: data.id, status: data.status, createdAt: data.created_at });
+        setProforma(await loadLatestProforma(orderId));
+        setError(null);
+      }
+    } catch {
+      setError("We could not load this order. Pull down to try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [orderId]);
+
+  useEffect(() => {
+    void refresh();
+    const channel = supabase
+      .channel(`order-${orderId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${orderId}` },
+        () => {
+          void refresh();
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [orderId, refresh]);
+
+  return { order, proforma, loading, error, refresh };
+}

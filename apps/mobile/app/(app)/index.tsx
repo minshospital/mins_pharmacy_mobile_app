@@ -21,12 +21,14 @@ export default function OrdersScreen() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} />}
         ListEmptyComponent={loading ? undefined : <Text>You have no orders yet.</Text>}
         renderItem={({ item }) => (
-          <View style={{ paddingVertical: 10 }}>
-            <Text style={{ fontWeight: "600" }}>{item.status.replace(/_/g, " ")}</Text>
-            <Text>
-              {new Date(item.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
-            </Text>
-          </View>
+          <Link href={{ pathname: "/orders/[id]", params: { id: item.id } }} asChild>
+            <Pressable style={{ paddingVertical: 10 }}>
+              <Text style={{ fontWeight: "600" }}>{item.status.replace(/_/g, " ")}</Text>
+              <Text>
+                {new Date(item.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+              </Text>
+            </Pressable>
+          </Link>
         )}
       />
     </View>
