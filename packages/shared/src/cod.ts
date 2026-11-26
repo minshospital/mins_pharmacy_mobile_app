@@ -1,9 +1,5 @@
 export type CodConfirmOutcome =
-  | "confirmed"
-  | "already_confirmed"
-  | "order_not_payable"
-  | "no_invoice"
-  | "invoice_mismatch";
+  "confirmed" | "already_confirmed" | "order_not_payable" | "no_invoice" | "invoice_mismatch";
 
 // Ports keep this logic testable. The Edge Function supplies the Supabase-backed version.
 export interface CodStore {
@@ -36,13 +32,16 @@ export interface CodCollection {
 }
 
 export type CollectionCheck =
-  | { ok: true }
-  | { ok: false; reason: "short" | "excess"; differencePaise: number };
+  { ok: true } | { ok: false; reason: "short" | "excess"; differencePaise: number };
 
 export function checkCodCollection(expectedPaise: number, collectedPaise: number): CollectionCheck {
   if (collectedPaise === expectedPaise) return { ok: true };
   const differencePaise = Math.abs(collectedPaise - expectedPaise);
-  return { ok: false, reason: collectedPaise < expectedPaise ? "short" : "excess", differencePaise };
+  return {
+    ok: false,
+    reason: collectedPaise < expectedPaise ? "short" : "excess",
+    differencePaise,
+  };
 }
 
 export interface RiderCodSummary {

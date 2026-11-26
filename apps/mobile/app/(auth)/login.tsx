@@ -47,7 +47,11 @@ export default function LoginScreen() {
 function Button(props: { label: string; busy: boolean; onPress: () => void }) {
   return (
     <Pressable style={styles.button} onPress={props.onPress} disabled={props.busy}>
-      {props.busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{props.label}</Text>}
+      {props.busy ? (
+        <ActivityIndicator color="#fff" />
+      ) : (
+        <Text style={styles.buttonText}>{props.label}</Text>
+      )}
     </Pressable>
   );
 }

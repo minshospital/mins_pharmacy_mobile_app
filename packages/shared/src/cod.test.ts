@@ -77,8 +77,20 @@ describe("summarizeCodByRider", () => {
       { riderId: "r2", expectedPaise: 7000, collectedPaise: 7000 },
     ]);
     expect(summary).toEqual([
-      { riderId: "r1", expectedPaise: 15000, collectedPaise: 14000, differencePaise: -1000, deliveries: 2 },
-      { riderId: "r2", expectedPaise: 7000, collectedPaise: 7000, differencePaise: 0, deliveries: 1 },
+      {
+        riderId: "r1",
+        expectedPaise: 15000,
+        collectedPaise: 14000,
+        differencePaise: -1000,
+        deliveries: 2,
+      },
+      {
+        riderId: "r2",
+        expectedPaise: 7000,
+        collectedPaise: 7000,
+        differencePaise: 0,
+        deliveries: 1,
+      },
     ]);
   });
 
