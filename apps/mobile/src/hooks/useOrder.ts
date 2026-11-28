@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { showsInvoice } from "../lib/invoice-view";
 import { supabase } from "../lib/supabase";
 
 export type ProformaLineView = {
@@ -21,6 +22,37 @@ export type ProformaView = {
 };
 
 export type OrderDetail = { id: string; status: string; createdAt: string };
+
+export type InvoiceView = {
+  invoiceNumber: string;
+  invoiceDate: string;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+  totalPaise: number;
+  pdfPath: string | null;
+};
+
+async function loadInvoice(orderId: string): Promise<InvoiceView | null> {
+  const { data, error } = await supabase
+    .from("invoices")
+    .select(
+      "invoice_number, invoice_date, cgst_paise, sgst_paise, igst_paise, total_paise, pdf_path",
+    )
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    invoiceNumber: data.invoice_number,
+    invoiceDate: data.invoice_date,
+    cgstPaise: Number(data.cgst_paise),
+    sgstPaise: Number(data.sgst_paise),
+    igstPaise: Number(data.igst_paise),
+    totalPaise: Number(data.total_paise),
+    pdfPath: data.pdf_path,
+  };
+}
 
 async function loadLatestProforma(orderId: string): Promise<ProformaView | null> {
   const { data: proforma, error } = await supabase
@@ -61,6 +93,7 @@ async function loadLatestProforma(orderId: string): Promise<ProformaView | null>
 export function useOrder(orderId: string) {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [proforma, setProforma] = useState<ProformaView | null>(null);
+  const [invoice, setInvoice] = useState<InvoiceView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,7 +109,12 @@ export function useOrder(orderId: string) {
         setError("We could not find this order.");
       } else {
         setOrder({ id: data.id, status: data.status, createdAt: data.created_at });
-        setProforma(await loadLatestProforma(orderId));
+        const [latestProforma, latestInvoice] = await Promise.all([
+          loadLatestProforma(orderId),
+          showsInvoice(data.status) ? loadInvoice(orderId) : Promise.resolve(null),
+        ]);
+        setProforma(latestProforma);
+        setInvoice(latestInvoice);
         setError(null);
       }
     } catch {
@@ -103,5 +141,5 @@ export function useOrder(orderId: string) {
     };
   }, [orderId, refresh]);
 
-  return { order, proforma, loading, error, refresh };
+  return { order, proforma, invoice, loading, error, refresh };
 }

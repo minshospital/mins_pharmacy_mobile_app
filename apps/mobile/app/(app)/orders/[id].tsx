@@ -3,7 +3,8 @@ import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "re
 import { useLocalSearchParams } from "expo-router";
 import { formatRupees } from "@minshospital/shared/money";
 import { formatIst } from "@minshospital/shared/display";
-import { useOrder, type ProformaView } from "../../../src/hooks/useOrder";
+import { useInvoiceActions } from "../../../src/hooks/useInvoiceActions";
+import { useOrder, type InvoiceView, type ProformaView } from "../../../src/hooks/useOrder";
 import { useProformaActions } from "../../../src/hooks/useProformaActions";
 import type { ReviewDecision } from "../../../src/lib/proforma-review";
 
@@ -111,6 +112,53 @@ function ReviewControls({ orderId, onDone }: { orderId: string; onDone: () => Pr
   );
 }
 
+function InvoiceSection(props: {
+  orderId: string;
+  status: string;
+  invoice: InvoiceView;
+  onDone: () => Promise<void>;
+}) {
+  const { invoice } = props;
+  const { confirmCod, openPdf, busy, error } = useInvoiceActions(props.orderId, props.onDone);
+  const gstPaise = invoice.cgstPaise + invoice.sgstPaise + invoice.igstPaise;
+  const pdfPath = invoice.pdfPath;
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontWeight: "600", fontSize: 16 }}>Tax invoice</Text>
+      <Row label="Invoice no." value={invoice.invoiceNumber} />
+      <Row label="Date" value={formatIst(invoice.invoiceDate)} />
+      {invoice.igstPaise > 0 ? (
+        <Row label="IGST" value={formatRupees(invoice.igstPaise)} />
+      ) : (
+        <>
+          <Row label="CGST" value={formatRupees(invoice.cgstPaise)} />
+          <Row label="SGST" value={formatRupees(invoice.sgstPaise)} />
+        </>
+      )}
+      <Row label="Includes GST" value={formatRupees(gstPaise)} />
+      <Row label="Invoice total" value={formatRupees(invoice.totalPaise)} bold />
+      {error ? <Text style={{ color: RED }}>{error}</Text> : null}
+      {pdfPath ? (
+        <Pressable onPress={() => void openPdf(pdfPath)} disabled={busy}>
+          <Text style={{ textAlign: "center", color: GREEN }}>Download invoice (PDF)</Text>
+        </Pressable>
+      ) : null}
+      {props.status === "payment_pending" ? (
+        <Button
+          label={busy ? "Confirming..." : "Pay cash on delivery"}
+          color={GREEN}
+          busy={busy}
+          onPress={() => void confirmCod()}
+        />
+      ) : null}
+      {props.status === "cod_confirmed" ? (
+        <Text>Cash on delivery confirmed. Keep the amount ready for the rider.</Text>
+      ) : null}
+    </View>
+  );
+}
+
 function Button(props: { label: string; color: string; busy: boolean; onPress: () => void }) {
   return (
     <Pressable
@@ -130,7 +178,7 @@ function Button(props: { label: string; color: string; busy: boolean; onPress: (
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { order, proforma, loading, error, refresh } = useOrder(id);
+  const { order, proforma, invoice, loading, error, refresh } = useOrder(id);
 
   return (
     <ScrollView
@@ -147,6 +195,14 @@ export default function OrderScreen() {
       {proforma ? <ProformaSummary proforma={proforma} /> : null}
       {order?.status === "proforma_sent" && proforma ? (
         <ReviewControls orderId={order.id} onDone={refresh} />
+      ) : null}
+      {order && invoice ? (
+        <InvoiceSection
+          orderId={order.id}
+          status={order.status}
+          invoice={invoice}
+          onDone={refresh}
+        />
       ) : null}
     </ScrollView>
   );
