@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AddressSchema, type Address } from "@minshospital/shared";
+import { AddressSchema, type Address } from "@minshospital/shared/schemas";
 import { supabase } from "../lib/supabase";
 import { checkPincode } from "../lib/pincode";
 

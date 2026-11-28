@@ -12,4 +12,5 @@ next-env.d.ts
 
 # local tool output
 .playwright-mcp/
-apps/mobile/.expo/
+# Expo local state
+.expo/
