@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
+import { getInvoiceSummary } from "@/lib/invoices";
 import { getOrderDetail } from "@/lib/orders";
 import { STATUS_LABELS } from "@/lib/status-labels";
 import { StaffHeader } from "../../StaffHeader";
+import { InvoicePanel } from "./InvoicePanel";
 import { PrescriptionViewer } from "./PrescriptionViewer";
 import { ReviewActions, type ReviewOptions } from "./ReviewActions";
 
@@ -19,7 +21,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     .safeParse((await params).id);
   if (!id.success) notFound();
 
-  const order = await getOrderDetail(supabase, id.data);
+  const [order, invoice] = await Promise.all([
+    getOrderDetail(supabase, id.data),
+    getInvoiceSummary(supabase, id.data),
+  ]);
   if (!order) notFound();
 
   const next = new Set(allowedNextStates(order.status));
@@ -52,6 +57,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </div>
 
           <ReviewActions orderId={order.id} options={options} />
+
+          <InvoicePanel
+            orderId={order.id}
+            invoice={invoice}
+            canLink={isPharmacist && next.has("invoice_created")}
+            canRelease={isPharmacist && next.has("payment_pending")}
+          />
 
           {address && (
             <section>
