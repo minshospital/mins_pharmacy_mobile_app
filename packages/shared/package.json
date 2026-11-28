@@ -10,7 +10,8 @@
     "./proforma": "./src/proforma.ts",
     "./money": "./src/money.ts",
     "./display": "./src/display.ts",
-    "./schemas": "./src/schemas.ts"
+    "./schemas": "./src/schemas.ts",
+    "./order-state": "./src/order-state.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
