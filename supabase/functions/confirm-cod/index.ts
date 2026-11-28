@@ -39,12 +39,16 @@ Deno.serve(async (request) => {
     async getInvoice(orderId) {
       const { data, error } = await db
         .from("invoices")
-        .select("total_paise, matches_proforma")
+        .select("total_paise, matches_proforma, mismatch_acknowledged_at")
         .eq("order_id", orderId)
         .maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) return null;
-      return { totalPaise: Number(data.total_paise), matchesProforma: data.matches_proforma };
+      return {
+        totalPaise: Number(data.total_paise),
+        matchesProforma: data.matches_proforma,
+        mismatchAcknowledged: data.mismatch_acknowledged_at !== null,
+      };
     },
     async ensureCodPayment(orderId, amountPaise) {
       const { data: existing, error: findError } = await db

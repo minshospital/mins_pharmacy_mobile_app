@@ -52,3 +52,17 @@ export function approveProformaMessage(outcome: string): string {
 export function proformaErrorMessage(code: string): string {
   return PROFORMA_MESSAGES[code] ?? transitionErrorMessage(code);
 }
+
+const INVOICE_MESSAGES: Record<string, string> = {
+  no_invoice: "Link the pharmacy invoice first.",
+  invoice_pdf_missing: "Upload the invoice PDF before sending it to the customer.",
+  invoice_pdf_exists: "This invoice already has a PDF.",
+  invoice_pdf_not_uploaded: "The PDF did not upload. Please try again.",
+  invoice_mismatch:
+    "The invoice total differs from the proforma. Confirm the difference to send it.",
+};
+
+// Error codes raised by attach_invoice_pdf and release_invoice_for_payment.
+export function invoiceErrorMessage(code: string): string {
+  return INVOICE_MESSAGES[code] ?? transitionErrorMessage(code);
+}

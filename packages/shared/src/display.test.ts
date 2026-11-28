@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   approveProformaMessage,
   formatIst,
+  invoiceErrorMessage,
   proformaErrorMessage,
   transitionErrorMessage,
 } from "./display.ts";
@@ -56,6 +57,20 @@ describe("approveProformaMessage", () => {
   it("falls back to a generic message", () => {
     expect(approveProformaMessage("something_else")).toBe(
       "We could not approve the proforma. Please try again.",
+    );
+  });
+});
+
+describe("invoiceErrorMessage", () => {
+  it("maps invoice codes to plain messages", () => {
+    expect(invoiceErrorMessage("invoice_pdf_missing")).toBe(
+      "Upload the invoice PDF before sending it to the customer.",
+    );
+  });
+
+  it("falls back to transition messages", () => {
+    expect(invoiceErrorMessage("forbidden_actor")).toBe(
+      "Your role is not allowed to make this change.",
     );
   });
 });

@@ -4,7 +4,11 @@ export type CodConfirmOutcome =
 // Ports keep this logic testable. The Edge Function supplies the Supabase-backed version.
 export interface CodStore {
   getOrderStatus(orderId: string): Promise<string | null>;
-  getInvoice(orderId: string): Promise<{ totalPaise: number; matchesProforma: boolean } | null>;
+  getInvoice(orderId: string): Promise<{
+    totalPaise: number;
+    matchesProforma: boolean;
+    mismatchAcknowledged: boolean;
+  } | null>;
   // Creates the pending COD payment unless one already exists for this order.
   ensureCodPayment(orderId: string, amountPaise: number): Promise<void>;
   markOrderCodConfirmed(orderId: string): Promise<void>;
@@ -17,8 +21,8 @@ export async function confirmCod(store: CodStore, orderId: string): Promise<CodC
 
   const invoice = await store.getInvoice(orderId);
   if (!invoice) return "no_invoice";
-  // The pharmacist must resolve a total mismatch before the customer commits to pay.
-  if (!invoice.matchesProforma) return "invoice_mismatch";
+  // The pharmacist must resolve or knowingly accept a total mismatch before the customer commits to pay.
+  if (!invoice.matchesProforma && !invoice.mismatchAcknowledged) return "invoice_mismatch";
 
   await store.ensureCodPayment(orderId, invoice.totalPaise);
   await store.markOrderCodConfirmed(orderId);

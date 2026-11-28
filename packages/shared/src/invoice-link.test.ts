@@ -38,6 +38,8 @@ class FakeStore implements InvoiceLinkStore {
   saved: { matchesProforma: boolean; pdfPath: string | null }[] = [];
   deleted = 0;
   failTransition = false;
+  released: string[] = [];
+  releaseSucceeds = true;
 
   async getOrderStatus(): Promise<string | null> {
     return this.status;
@@ -60,6 +62,10 @@ class FakeStore implements InvoiceLinkStore {
   async markInvoiceCreated(): Promise<void> {
     if (this.failTransition) throw new Error("invalid_transition");
   }
+  async releaseForPayment(orderId: string): Promise<boolean> {
+    this.released.push(orderId);
+    return this.releaseSucceeds;
+  }
 }
 
 const provider = () => new MockPharmacyProvider({ invoices: [invoice] });
@@ -76,8 +82,31 @@ describe("linkInvoice", () => {
       matchesProforma: true,
       differencePaise: 0,
       pdfMissing: false,
+      releasedForPayment: true,
     });
     expect(store.saved).toEqual([{ matchesProforma: true, pdfPath: "o1/invoice.pdf" }]);
+    expect(store.released).toEqual(["o1"]);
+  });
+
+  it("reports a matching invoice as not released when the release fails", async () => {
+    const store = new FakeStore();
+    store.releaseSucceeds = false;
+    const result = await linkInvoice(
+      { provider: provider(), store },
+      { orderId: "o1", invoiceNumber: "INV-1" },
+    );
+    expect(result).toMatchObject({ ok: true, matchesProforma: true, releasedForPayment: false });
+  });
+
+  it("holds a matching invoice without a PDF for a manual upload", async () => {
+    const store = new FakeStore();
+    const noPdf = new MockPharmacyProvider({ invoices: [invoice], pdfs: false });
+    const result = await linkInvoice(
+      { provider: noPdf, store },
+      { orderId: "o1", invoiceNumber: "INV-1" },
+    );
+    expect(result).toMatchObject({ ok: true, pdfMissing: true, releasedForPayment: false });
+    expect(store.released).toEqual([]);
   });
 
   it("flags a total that differs from the approved proforma", async () => {
@@ -87,7 +116,13 @@ describe("linkInvoice", () => {
       { provider: provider(), store },
       { orderId: "o1", invoiceNumber: "INV-1" },
     );
-    expect(result).toMatchObject({ ok: true, matchesProforma: false, differencePaise: 1000 });
+    expect(result).toMatchObject({
+      ok: true,
+      matchesProforma: false,
+      differencePaise: 1000,
+      releasedForPayment: false,
+    });
+    expect(store.released).toEqual([]);
   });
 
   it("rejects an invoice number already linked to another order", async () => {

@@ -4,7 +4,11 @@ import { checkCodCollection, confirmCod, summarizeCodByRider, type CodStore } fr
 function makeStore(overrides: Partial<CodStore> = {}): CodStore {
   return {
     getOrderStatus: vi.fn().mockResolvedValue("payment_pending"),
-    getInvoice: vi.fn().mockResolvedValue({ totalPaise: 25000, matchesProforma: true }),
+    getInvoice: vi.fn().mockResolvedValue({
+      totalPaise: 25000,
+      matchesProforma: true,
+      mismatchAcknowledged: false,
+    }),
     ensureCodPayment: vi.fn().mockResolvedValue(undefined),
     markOrderCodConfirmed: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -43,10 +47,26 @@ describe("confirmCod", () => {
 
   it("blocks confirmation while the invoice does not match the proforma", async () => {
     const store = makeStore({
-      getInvoice: vi.fn().mockResolvedValue({ totalPaise: 25000, matchesProforma: false }),
+      getInvoice: vi.fn().mockResolvedValue({
+        totalPaise: 25000,
+        matchesProforma: false,
+        mismatchAcknowledged: false,
+      }),
     });
     expect(await confirmCod(store, "o1")).toBe("invoice_mismatch");
     expect(store.ensureCodPayment).not.toHaveBeenCalled();
+  });
+
+  it("accepts a mismatch the pharmacist knowingly sent, charging the invoice total", async () => {
+    const store = makeStore({
+      getInvoice: vi.fn().mockResolvedValue({
+        totalPaise: 26000,
+        matchesProforma: false,
+        mismatchAcknowledged: true,
+      }),
+    });
+    expect(await confirmCod(store, "o1")).toBe("confirmed");
+    expect(store.ensureCodPayment).toHaveBeenCalledWith("o1", 26000);
   });
 });
 

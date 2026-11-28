@@ -5,7 +5,7 @@ import {
   type ProformaTotals,
 } from "../../../packages/shared/src/index.ts";
 import { serviceClient, userClient } from "../_shared/clients.ts";
-import { json, serverError } from "../_shared/http.ts";
+import { json, logError, serverError } from "../_shared/http.ts";
 import { createPharmacyProvider } from "../_shared/provider.ts";
 
 const BodySchema = z.object({
@@ -112,6 +112,14 @@ Deno.serve(async (request) => {
         p_to: "invoice_created",
       });
       if (error) throw new Error(error.message);
+    },
+    async releaseForPayment(orderId) {
+      const { error } = await asUser.rpc("release_invoice_for_payment", { p_order_id: orderId });
+      if (error) {
+        logError("link-invoice release", error.message);
+        return false;
+      }
+      return true;
     },
   };
 

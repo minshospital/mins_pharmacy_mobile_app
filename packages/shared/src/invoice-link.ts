@@ -18,10 +18,19 @@ export interface InvoiceLinkStore {
   deleteInvoice(orderId: string): Promise<void>;
   // Goes through transition_order with the pharmacist's own session, so the audit row names them.
   markInvoiceCreated(orderId: string): Promise<void>;
+  // Sends the order to the customer for payment. Resolves false (after logging) if the
+  // release did not go through; the pharmacist can then release it from the dashboard.
+  releaseForPayment(orderId: string): Promise<boolean>;
 }
 
 export type LinkInvoiceResult =
-  | { ok: true; matchesProforma: boolean; differencePaise: number; pdfMissing: boolean }
+  | {
+      ok: true;
+      matchesProforma: boolean;
+      differencePaise: number;
+      pdfMissing: boolean;
+      releasedForPayment: boolean;
+    }
   | {
       ok: false;
       reason: "order_not_approved" | "invoice_already_linked" | "no_proforma" | "pharmacy_error";
@@ -67,10 +76,16 @@ export async function linkInvoice(
     throw error;
   }
 
+  // Only a clean invoice goes straight to the customer. A mismatch or a missing PDF waits
+  // for the pharmacist to act in the dashboard.
+  const releasedForPayment =
+    comparison.matches && pdfPath !== null ? await store.releaseForPayment(orderId) : false;
+
   return {
     ok: true,
     matchesProforma: comparison.matches,
     differencePaise: comparison.matches ? 0 : comparison.differencePaise,
     pdfMissing: pdfPath === null,
+    releasedForPayment,
   };
 }
