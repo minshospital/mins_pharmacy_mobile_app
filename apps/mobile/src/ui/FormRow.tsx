@@ -10,7 +10,7 @@ type FormRowProps = {
   onChangeText: (text: string) => void;
   placeholder?: string;
   keyboardType?: KeyboardTypeOptions;
-  maxLength?: number;
+  maxLength?: number | undefined;
 };
 
 export function FormRow({ icon, label, ...input }: FormRowProps) {

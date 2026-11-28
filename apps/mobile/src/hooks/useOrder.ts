@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { showsInvoice } from "../lib/invoice-view";
+import type { OrderEventView } from "../lib/order-status";
 import { supabase } from "../lib/supabase";
 
 export type ProformaLineView = {
@@ -90,10 +91,21 @@ async function loadLatestProforma(orderId: string): Promise<ProformaView | null>
   };
 }
 
+async function loadEvents(orderId: string): Promise<OrderEventView[]> {
+  const { data, error } = await supabase
+    .from("order_events")
+    .select("to_state, created_at")
+    .eq("order_id", orderId)
+    .order("created_at");
+  if (error) throw error;
+  return data.map((e) => ({ toState: e.to_state, createdAt: e.created_at }));
+}
+
 export function useOrder(orderId: string) {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [proforma, setProforma] = useState<ProformaView | null>(null);
   const [invoice, setInvoice] = useState<InvoiceView | null>(null);
+  const [events, setEvents] = useState<OrderEventView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -109,12 +121,14 @@ export function useOrder(orderId: string) {
         setError("We could not find this order.");
       } else {
         setOrder({ id: data.id, status: data.status, createdAt: data.created_at });
-        const [latestProforma, latestInvoice] = await Promise.all([
+        const [latestProforma, latestInvoice, orderEvents] = await Promise.all([
           loadLatestProforma(orderId),
           showsInvoice(data.status) ? loadInvoice(orderId) : Promise.resolve(null),
+          loadEvents(orderId),
         ]);
         setProforma(latestProforma);
         setInvoice(latestInvoice);
+        setEvents(orderEvents);
         setError(null);
       }
     } catch {
@@ -141,5 +155,5 @@ export function useOrder(orderId: string) {
     };
   }, [orderId, refresh]);
 
-  return { order, proforma, invoice, loading, error, refresh };
+  return { order, proforma, invoice, events, loading, error, refresh };
 }

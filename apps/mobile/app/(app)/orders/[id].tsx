@@ -1,41 +1,128 @@
-import { useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { useState, type ComponentProps } from "react";
+import { Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { formatRupees } from "@minshospital/shared/money";
 import { formatIst } from "@minshospital/shared/display";
 import { useInvoiceActions } from "../../../src/hooks/useInvoiceActions";
 import { useOrder, type InvoiceView, type ProformaView } from "../../../src/hooks/useOrder";
 import { useProformaActions } from "../../../src/hooks/useProformaActions";
+import { buildTimeline, presentStatus, type StatusTone } from "../../../src/lib/order-status";
 import type { ReviewDecision } from "../../../src/lib/proforma-review";
+import { Button } from "../../../src/ui/Button";
+import { Card } from "../../../src/ui/Card";
+import { ErrorText } from "../../../src/ui/ErrorText";
+import { Header } from "../../../src/ui/Header";
+import { Screen } from "../../../src/ui/Screen";
+import { LoadingState } from "../../../src/ui/States";
+import { Timeline } from "../../../src/ui/Timeline";
+import { colors, radius, toneColors } from "../../../src/ui/theme";
 
-const GREEN = "#0a7d4f";
-const RED = "#b00020";
+const QUOTE_STEP = 1;
+const INVOICE_STEP = 2;
+
+const TONE_ICON: Record<StatusTone, ComponentProps<typeof Ionicons>["name"]> = {
+  success: "checkmark-circle-outline",
+  info: "time-outline",
+  warning: "alert-circle-outline",
+  danger: "close-circle-outline",
+};
+
+export default function OrderScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { order, proforma, invoice, events, loading, error, refresh } = useOrder(id);
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const header = <Header title="Order Details" back />;
+
+  if (!order) {
+    return (
+      <Screen header={header} scroll={false}>
+        {loading ? <LoadingState message="Loading your order…" /> : <ErrorText message={error} />}
+      </Screen>
+    );
+  }
+
+  const status = presentStatus(order.status);
+  const awaitingReview = order.status === "proforma_sent";
+  const steps = buildTimeline(order.status, order.createdAt, events);
+
+  function renderExtra(index: number) {
+    if (!order) return null;
+    if (index === QUOTE_STEP && proforma) {
+      const open = quoteOpen || awaitingReview;
+      return (
+        <Card>
+          <Text style={styles.caption}>Total Amount</Text>
+          <Text style={styles.amount}>{formatRupees(proforma.totalPaise)}</Text>
+          {awaitingReview ? null : (
+            <Button
+              compact
+              label={open ? "Hide Quote" : "View Quote"}
+              onPress={() => setQuoteOpen((v) => !v)}
+            />
+          )}
+          {open ? <ProformaSummary proforma={proforma} /> : null}
+          {awaitingReview ? <ReviewControls orderId={order.id} onDone={refresh} /> : null}
+        </Card>
+      );
+    }
+    if (index === INVOICE_STEP && invoice) {
+      return (
+        <InvoiceSection
+          orderId={order.id}
+          status={order.status}
+          invoice={invoice}
+          onDone={refresh}
+        />
+      );
+    }
+    return null;
+  }
+
+  return (
+    <Screen
+      header={header}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} />}
+    >
+      <View style={[styles.hero, { backgroundColor: toneColors[status.tone].bg }]}>
+        <Ionicons name={TONE_ICON[status.tone]} size={48} color={toneColors[status.tone].fg} />
+        <View style={styles.heroText}>
+          <Text style={styles.heroTitle}>{status.title}</Text>
+          <Text style={styles.heroMessage}>{status.message}</Text>
+        </View>
+      </View>
+      <ErrorText message={error} />
+      <Timeline steps={steps} renderExtra={renderExtra} />
+    </Screen>
+  );
+}
 
 function ProformaSummary({ proforma }: { proforma: ProformaView }) {
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ fontWeight: "600", fontSize: 16 }}>Proforma (quote)</Text>
+    <View style={styles.block}>
+      <View style={styles.divider} />
       {proforma.lines.map((line) => (
-        <View key={line.id} style={{ paddingVertical: 4, opacity: line.inStock ? 1 : 0.6 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-            <Text style={{ flex: 1 }}>
+        <View key={line.id} style={[styles.line, !line.inStock && styles.unavailable]}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.lineName}>
               {line.name} × {line.quantity}
             </Text>
-            <Text>
+            <Text style={styles.lineAmount}>
               {line.inStock ? formatRupees(line.unitPricePaise * line.quantity) : "Not charged"}
             </Text>
           </View>
           {line.substituteFor ? (
-            <Text style={{ color: "#555" }}>Substitute for {line.substituteFor}</Text>
+            <Text style={styles.note}>Substitute for {line.substituteFor}</Text>
           ) : null}
-          {line.inStock ? null : <Text style={{ color: RED }}>Out of stock</Text>}
+          {line.inStock ? null : <Text style={styles.outOfStock}>Out of stock</Text>}
         </View>
       ))}
+      <View style={styles.divider} />
       <Row label="Medicines" value={formatRupees(proforma.subtotalPaise)} />
       <Row label="Includes GST" value={formatRupees(proforma.gstIncludedPaise)} />
       <Row label="Delivery" value={formatRupees(proforma.deliveryFeePaise)} />
       <Row label="Total" value={formatRupees(proforma.totalPaise)} bold />
-      <Text style={{ color: "#555" }}>
+      <Text style={styles.note}>
         Prices are confirmed on the final tax invoice from the pharmacy.
       </Text>
     </View>
@@ -43,11 +130,10 @@ function ProformaSummary({ proforma }: { proforma: ProformaView }) {
 }
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  const weight = bold ? "700" : "400";
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-      <Text style={{ fontWeight: weight }}>{label}</Text>
-      <Text style={{ fontWeight: weight }}>{value}</Text>
+    <View style={styles.rowBetween}>
+      <Text style={[styles.rowText, bold && styles.bold]}>{label}</Text>
+      <Text style={[styles.rowText, bold && styles.bold]}>{value}</Text>
     </View>
   );
 }
@@ -64,50 +150,44 @@ function ReviewControls({ orderId, onDone }: { orderId: string; onDone: () => Pr
     }
   }
 
+  if (decision) {
+    const changes = decision === "changes";
+    return (
+      <View style={styles.block}>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          editable={!busy}
+          multiline
+          maxLength={500}
+          placeholder={
+            changes ? "What should the pharmacist change?" : "Why are you rejecting this quote?"
+          }
+          placeholderTextColor={colors.faint}
+          style={styles.textArea}
+        />
+        <ErrorText message={error} />
+        <Button
+          label={changes ? "Send change request" : "Reject quote"}
+          variant={changes ? "filled" : "danger"}
+          busy={busy}
+          onPress={() => void submitDecline()}
+        />
+        <TextLink label="Back" onPress={() => setDecision(null)} disabled={busy} />
+      </View>
+    );
+  }
+
   return (
-    <View style={{ gap: 10 }}>
-      {error ? <Text style={{ color: RED }}>{error}</Text> : null}
-      {decision ? (
-        <>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            editable={!busy}
-            multiline
-            maxLength={500}
-            placeholder={
-              decision === "changes"
-                ? "What should the pharmacist change?"
-                : "Why are you rejecting this quote?"
-            }
-            style={{ borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 10 }}
-          />
-          <Button
-            label={decision === "changes" ? "Send change request" : "Reject quote"}
-            color={decision === "changes" ? GREEN : RED}
-            busy={busy}
-            onPress={() => void submitDecline()}
-          />
-          <Pressable onPress={() => setDecision(null)} disabled={busy}>
-            <Text style={{ textAlign: "center" }}>Back</Text>
-          </Pressable>
-        </>
-      ) : (
-        <>
-          <Button
-            label={busy ? "Checking stock..." : "Approve quote"}
-            color={GREEN}
-            busy={busy}
-            onPress={() => void approve()}
-          />
-          <Pressable onPress={() => setDecision("changes")} disabled={busy}>
-            <Text style={{ textAlign: "center", color: GREEN }}>Request changes</Text>
-          </Pressable>
-          <Pressable onPress={() => setDecision("reject")} disabled={busy}>
-            <Text style={{ textAlign: "center", color: RED }}>Reject</Text>
-          </Pressable>
-        </>
-      )}
+    <View style={styles.block}>
+      <ErrorText message={error} />
+      <Button
+        label={busy ? "Checking stock…" : "Approve Quote"}
+        busy={busy}
+        onPress={() => void approve()}
+      />
+      <TextLink label="Request changes" onPress={() => setDecision("changes")} disabled={busy} />
+      <TextLink label="Reject" danger onPress={() => setDecision("reject")} disabled={busy} />
     </View>
   );
 }
@@ -124,8 +204,8 @@ function InvoiceSection(props: {
   const pdfPath = invoice.pdfPath;
 
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ fontWeight: "600", fontSize: 16 }}>Tax invoice</Text>
+    <Card>
+      <Text style={styles.cardTitle}>Tax Invoice</Text>
       <Row label="Invoice no." value={invoice.invoiceNumber} />
       <Row label="Date" value={formatIst(invoice.invoiceDate)} />
       {invoice.igstPaise > 0 ? (
@@ -138,72 +218,88 @@ function InvoiceSection(props: {
       )}
       <Row label="Includes GST" value={formatRupees(gstPaise)} />
       <Row label="Invoice total" value={formatRupees(invoice.totalPaise)} bold />
-      {error ? <Text style={{ color: RED }}>{error}</Text> : null}
+      <ErrorText message={error} />
       {pdfPath ? (
-        <Pressable onPress={() => void openPdf(pdfPath)} disabled={busy}>
-          <Text style={{ textAlign: "center", color: GREEN }}>Download invoice (PDF)</Text>
-        </Pressable>
+        <Button
+          compact
+          variant="outline"
+          icon="download-outline"
+          label="Download Invoice (PDF)"
+          disabled={busy}
+          onPress={() => void openPdf(pdfPath)}
+        />
       ) : null}
       {props.status === "payment_pending" ? (
         <Button
-          label={busy ? "Confirming..." : "Pay cash on delivery"}
-          color={GREEN}
+          label={busy ? "Confirming…" : "Pay Cash on Delivery"}
+          icon="cash-outline"
           busy={busy}
           onPress={() => void confirmCod()}
         />
       ) : null}
       {props.status === "cod_confirmed" ? (
-        <Text>Cash on delivery confirmed. Keep the amount ready for the rider.</Text>
+        <Text style={styles.note}>
+          Cash on delivery confirmed. Keep the amount ready for the rider.
+        </Text>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
-function Button(props: { label: string; color: string; busy: boolean; onPress: () => void }) {
+function TextLink(props: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+}) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={props.onPress}
-      disabled={props.busy}
-      style={{
-        backgroundColor: props.color,
-        padding: 14,
-        borderRadius: 8,
-        opacity: props.busy ? 0.6 : 1,
-      }}
+      disabled={props.disabled}
+      style={styles.textLink}
     >
-      <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>{props.label}</Text>
+      <Text style={[styles.textLinkLabel, props.danger && styles.dangerText]}>{props.label}</Text>
     </Pressable>
   );
 }
 
-export default function OrderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { order, proforma, invoice, loading, error, refresh } = useOrder(id);
-
-  return (
-    <ScrollView
-      contentContainerStyle={{ padding: 16, gap: 16 }}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} />}
-    >
-      {error ? <Text style={{ color: RED }}>{error}</Text> : null}
-      {order ? (
-        <View style={{ gap: 4 }}>
-          <Text style={{ fontWeight: "600", fontSize: 18 }}>{order.status.replace(/_/g, " ")}</Text>
-          <Text>Placed {formatIst(order.createdAt)}</Text>
-        </View>
-      ) : null}
-      {proforma ? <ProformaSummary proforma={proforma} /> : null}
-      {order?.status === "proforma_sent" && proforma ? (
-        <ReviewControls orderId={order.id} onDone={refresh} />
-      ) : null}
-      {order && invoice ? (
-        <InvoiceSection
-          orderId={order.id}
-          status={order.status}
-          invoice={invoice}
-          onDone={refresh}
-        />
-      ) : null}
-    </ScrollView>
-  );
-}
+const styles = StyleSheet.create({
+  hero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    padding: 20,
+    borderRadius: radius.lg,
+  },
+  heroText: { flex: 1, gap: 4 },
+  heroTitle: { fontSize: 22, fontWeight: "700", color: colors.text },
+  heroMessage: { fontSize: 15, color: colors.muted, lineHeight: 21 },
+  caption: { fontSize: 14, color: colors.muted },
+  amount: { fontSize: 22, fontWeight: "700", color: colors.text },
+  cardTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
+  block: { gap: 10 },
+  divider: { height: 1, backgroundColor: colors.border },
+  line: { gap: 2 },
+  unavailable: { opacity: 0.6 },
+  lineName: { flex: 1, fontSize: 15, color: colors.text },
+  lineAmount: { fontSize: 15, color: colors.text },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  rowText: { fontSize: 15, color: colors.text },
+  bold: { fontWeight: "700" },
+  note: { fontSize: 13, color: colors.muted },
+  outOfStock: { fontSize: 13, color: colors.danger },
+  textArea: {
+    minHeight: 90,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: 12,
+    fontSize: 16,
+    color: colors.text,
+    textAlignVertical: "top",
+  },
+  textLink: { minHeight: 44, justifyContent: "center" },
+  textLinkLabel: { textAlign: "center", fontSize: 16, fontWeight: "600", color: colors.primary },
+  dangerText: { color: colors.danger },
+});

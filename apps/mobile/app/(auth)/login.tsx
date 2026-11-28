@@ -1,68 +1,105 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useOtpLogin } from "../../src/hooks/useOtpLogin";
+import { Wordmark } from "../../src/ui/art/brand";
+import { MedicineHero, ShieldLock } from "../../src/ui/art/illustrations";
+import { Button } from "../../src/ui/Button";
+import { ErrorText } from "../../src/ui/ErrorText";
+import { Header } from "../../src/ui/Header";
+import { LicenceFooter } from "../../src/ui/LicenceFooter";
+import { OtpInput } from "../../src/ui/OtpInput";
+import { PhoneInput } from "../../src/ui/PhoneInput";
+import { Screen } from "../../src/ui/Screen";
+import { colors } from "../../src/ui/theme";
+
+const RESEND_SECONDS = 45;
 
 export default function LoginScreen() {
-  const { step, busy, error, requestCode, verifyCode, changeNumber } = useOtpLogin();
+  const { step, busy, error, requestCode, verifyCode, resendCode, changeNumber } = useOtpLogin();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
 
+  function useDifferentNumber() {
+    setCode("");
+    changeNumber();
+  }
+
+  if (step === "phone") {
+    return (
+      <Screen waves footer={<LicenceFooter />}>
+        <View style={styles.brand}>
+          <Wordmark size="lg" showTagline />
+          <MedicineHero width={250} />
+        </View>
+        <View style={styles.heading}>
+          <Text style={styles.title}>Welcome Back</Text>
+          <Text style={styles.subtitle}>Login to continue</Text>
+        </View>
+        <PhoneInput value={phone} onChangeText={setPhone} />
+        <Button label="Send code" busy={busy} onPress={() => void requestCode(phone)} />
+        <ErrorText message={error} />
+      </Screen>
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Mins Hospital Pharmacy</Text>
-      {step === "phone" ? (
-        <>
-          <Text style={styles.label}>Mobile number</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="phone-pad"
-            placeholder="98765 43210"
-            value={phone}
-            onChangeText={setPhone}
-            maxLength={14}
-          />
-          <Button label="Send code" busy={busy} onPress={() => requestCode(phone)} />
-        </>
-      ) : (
-        <>
-          <Text style={styles.label}>Enter the 6 digit code sent by SMS</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="number-pad"
-            value={code}
-            onChangeText={setCode}
-            maxLength={6}
-          />
-          <Button label="Verify" busy={busy} onPress={() => verifyCode(code)} />
-          <Pressable onPress={changeNumber}>
-            <Text style={styles.link}>Use a different number</Text>
-          </Pressable>
-        </>
-      )}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
+    <Screen header={<Header logo back={useDifferentNumber} />} footer={<LicenceFooter />}>
+      <View style={styles.brand}>
+        <ShieldLock size={140} />
+        <Text style={[styles.title, styles.center]}>Enter the 6 digit code{"\n"}sent by SMS</Text>
+      </View>
+      <OtpInput value={code} onChange={setCode} onComplete={(full) => void verifyCode(full)} />
+      <ResendTimer busy={busy} onResend={resendCode} />
+      <Button label="Verify" busy={busy} onPress={() => void verifyCode(code)} />
+      <Pressable onPress={useDifferentNumber} hitSlop={8} style={styles.linkButton}>
+        <Text style={styles.link}>Use a different number</Text>
+      </Pressable>
+      <ErrorText message={error} />
+    </Screen>
   );
 }
 
-function Button(props: { label: string; busy: boolean; onPress: () => void }) {
+function ResendTimer(props: { busy: boolean; onResend: () => Promise<boolean> }) {
+  const [seconds, setSeconds] = useState(RESEND_SECONDS);
+
+  useEffect(() => {
+    if (seconds === 0) return;
+    const timer = setTimeout(() => setSeconds((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [seconds]);
+
+  async function resend() {
+    if (await props.onResend()) setSeconds(RESEND_SECONDS);
+  }
+
+  if (seconds > 0) {
+    const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const ss = String(seconds % 60).padStart(2, "0");
+    return (
+      <Text style={styles.timer}>
+        Resend code in {mm}:{ss}
+      </Text>
+    );
+  }
   return (
-    <Pressable style={styles.button} onPress={props.onPress} disabled={props.busy}>
-      {props.busy ? (
-        <ActivityIndicator color="#fff" />
-      ) : (
-        <Text style={styles.buttonText}>{props.label}</Text>
-      )}
+    <Pressable
+      onPress={() => void resend()}
+      disabled={props.busy}
+      hitSlop={8}
+      style={styles.linkButton}
+    >
+      <Text style={styles.link}>Resend code</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24, gap: 12 },
-  title: { fontSize: 24, fontWeight: "700", marginBottom: 16 },
-  label: { fontSize: 14, color: "#444" },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12, fontSize: 18 },
-  button: { backgroundColor: "#0b6e4f", borderRadius: 8, padding: 14, alignItems: "center" },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  link: { color: "#0b6e4f", textAlign: "center", marginTop: 8 },
-  error: { color: "#b00020" },
+  brand: { alignItems: "center", gap: 16, marginTop: 8 },
+  heading: { alignItems: "center", gap: 4 },
+  title: { fontSize: 24, fontWeight: "700", color: colors.text },
+  center: { textAlign: "center", fontSize: 21, lineHeight: 28 },
+  subtitle: { fontSize: 16, color: colors.muted },
+  timer: { textAlign: "center", color: colors.info, fontSize: 15 },
+  linkButton: { minHeight: 44, justifyContent: "center" },
+  link: { textAlign: "center", color: colors.primary, fontSize: 16, fontWeight: "600" },
 });

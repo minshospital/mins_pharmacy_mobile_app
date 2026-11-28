@@ -1,8 +1,15 @@
-import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput } from "react-native";
+import { useState, type ComponentProps } from "react";
+import { StyleSheet, View } from "react-native";
+import type { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useAddresses } from "../../src/hooks/useAddresses";
-import { toE164 } from "../../src/lib/phone";
+import { useAddresses } from "../../../src/hooks/useAddresses";
+import { toE164 } from "../../../src/lib/phone";
+import { Button } from "../../../src/ui/Button";
+import { ErrorText } from "../../../src/ui/ErrorText";
+import { FormRow } from "../../../src/ui/FormRow";
+import { Header } from "../../../src/ui/Header";
+import { Screen } from "../../../src/ui/Screen";
+import { colors } from "../../../src/ui/theme";
 
 const EMPTY = {
   recipientName: "",
@@ -17,51 +24,67 @@ const EMPTY = {
 
 type Field = keyof typeof EMPTY;
 
-const LABELS: Record<Field, string> = {
-  recipientName: "Name",
-  phone: "Mobile number",
-  line1: "House, street",
-  line2: "Area (optional)",
-  landmark: "Landmark (optional)",
-  city: "City",
-  state: "State",
-  pincode: "Pincode",
+const FIELDS: Record<
+  Field,
+  { label: string; icon: ComponentProps<typeof Ionicons>["name"]; placeholder: string }
+> = {
+  recipientName: { label: "Name", icon: "person", placeholder: "Full name" },
+  phone: { label: "Mobile Number", icon: "phone-portrait-outline", placeholder: "98765 43210" },
+  line1: { label: "House, Street", icon: "home-outline", placeholder: "123 Main Street" },
+  line2: { label: "Area (Optional)", icon: "people-outline", placeholder: "Area" },
+  landmark: { label: "Landmark (Optional)", icon: "location-outline", placeholder: "Near …" },
+  city: { label: "City", icon: "business-outline", placeholder: "City" },
+  state: { label: "State", icon: "map-outline", placeholder: "State" },
+  pincode: { label: "Pincode", icon: "navigate-circle-outline", placeholder: "560001" },
 };
 
-export default function AddressesScreen() {
+const NUMERIC: Partial<Record<Field, number>> = { phone: 14, pincode: 6 };
+
+export default function AddAddressScreen() {
   const router = useRouter();
   const { error, addAddress } = useAddresses();
   const [form, setForm] = useState(EMPTY);
+  const [saving, setSaving] = useState(false);
 
   async function onSave() {
+    setSaving(true);
     const saved = await addAddress({
       ...form,
       phone: toE164(form.phone) ?? form.phone,
       line2: form.line2 || undefined,
       landmark: form.landmark || undefined,
     });
+    setSaving(false);
     if (saved) router.back();
   }
 
+  const footer = (
+    <>
+      <ErrorText message={error} />
+      <Button label="Save Address" busy={saving} onPress={() => void onSave()} />
+    </>
+  );
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
-      {(Object.keys(EMPTY) as Field[]).map((field) => (
-        <TextInput
-          key={field}
-          placeholder={LABELS[field]}
-          value={form[field]}
-          onChangeText={(text) => setForm((f) => ({ ...f, [field]: text }))}
-          keyboardType={field === "phone" || field === "pincode" ? "number-pad" : "default"}
-          style={{ borderWidth: 1, borderColor: "#ccc", borderRadius: 6, padding: 10 }}
-        />
-      ))}
-      {error ? <Text style={{ color: "#b00020" }}>{error}</Text> : null}
-      <Pressable
-        onPress={() => void onSave()}
-        style={{ backgroundColor: "#0a7d4f", padding: 14, borderRadius: 8 }}
-      >
-        <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>Save address</Text>
-      </Pressable>
-    </ScrollView>
+    <Screen header={<Header title="Add Address" back />} footer={footer}>
+      <View style={styles.table}>
+        {(Object.keys(EMPTY) as Field[]).map((field) => (
+          <FormRow
+            key={field}
+            icon={FIELDS[field].icon}
+            label={FIELDS[field].label}
+            placeholder={FIELDS[field].placeholder}
+            value={form[field]}
+            onChangeText={(text) => setForm((f) => ({ ...f, [field]: text }))}
+            keyboardType={NUMERIC[field] ? "number-pad" : "default"}
+            maxLength={NUMERIC[field]}
+          />
+        ))}
+      </View>
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  table: { borderTopWidth: 1, borderTopColor: colors.border },
+});
