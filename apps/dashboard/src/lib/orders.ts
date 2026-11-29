@@ -109,3 +109,12 @@ export async function getOrderStatus(db: Db, orderId: string) {
   if (error) throw new DataError("order_query_failed");
   return data ? OrderStateSchema.parse(data.status) : null;
 }
+
+export async function countQueue(db: Db): Promise<number> {
+  const { count, error } = await db
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .in("status", [...QUEUE_STATES]);
+  if (error) throw new DataError("queue_count_failed");
+  return count ?? 0;
+}

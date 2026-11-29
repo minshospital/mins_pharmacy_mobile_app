@@ -9,3 +9,7 @@ dist/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# local tool output
+.playwright-mcp/
+apps/mobile/.expo/
