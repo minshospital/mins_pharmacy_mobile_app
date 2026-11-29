@@ -5,8 +5,8 @@ import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
 import { getInvoiceSummary } from "@/lib/invoices";
 import { getOrderDetail } from "@/lib/orders";
+import { StatusChip } from "@/components/StatusChip";
 import { STATUS_LABELS } from "@/lib/status-labels";
-import { StaffHeader } from "../../StaffHeader";
 import { InvoicePanel } from "./InvoicePanel";
 import { PrescriptionViewer } from "./PrescriptionViewer";
 import { ReviewActions, type ReviewOptions } from "./ReviewActions";
@@ -38,69 +38,68 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const address = order.address;
 
   return (
-    <>
-      <StaffHeader role={role} />
-      <main className="page order-layout">
-        <div className="order-main">
+    <div className="order-layout">
+      <div className="order-main">
+        <p>
+          <Link href="/queue" className="back-link">
+            ← Queue
+          </Link>
+        </p>
+        <PrescriptionViewer photoIds={order.prescriptions.map((p) => p.id)} />
+      </div>
+      <aside className="order-side stack">
+        <div>
+          <h2 className="panel-title mono">Order {order.id.slice(0, 8)}</h2>
           <p>
-            <Link href="/queue">← Queue</Link>
+            <StatusChip status={order.status} />
           </p>
-          <PrescriptionViewer photoIds={order.prescriptions.map((p) => p.id)} />
+          <p className="muted">Submitted {formatIst(order.created_at)}</p>
         </div>
-        <aside className="order-side stack">
-          <div>
-            <h1 className="mono">Order {order.id.slice(0, 8)}</h1>
-            <p>
-              <span className="badge">{STATUS_LABELS[order.status]}</span>
-            </p>
-            <p className="muted">Submitted {formatIst(order.created_at)}</p>
-          </div>
 
-          <ReviewActions orderId={order.id} options={options} />
+        <ReviewActions orderId={order.id} options={options} />
 
-          <InvoicePanel
-            orderId={order.id}
-            invoice={invoice}
-            canLink={isPharmacist && next.has("invoice_created")}
-            canRelease={isPharmacist && next.has("payment_pending")}
-          />
+        <InvoicePanel
+          orderId={order.id}
+          invoice={invoice}
+          canLink={isPharmacist && next.has("invoice_created")}
+          canRelease={isPharmacist && next.has("payment_pending")}
+        />
 
-          {address && (
-            <section>
-              <h2>Deliver to</h2>
-              <address>
-                {address.recipient_name}
-                <br />
-                {address.line1}
-                {address.line2 && <>, {address.line2}</>}
-                {address.landmark && (
-                  <>
-                    <br />
-                    Near {address.landmark}
-                  </>
-                )}
-                <br />
-                {address.city}, {address.state} {address.pincode}
-              </address>
-            </section>
-          )}
-
+        {address && (
           <section>
-            <h2>History</h2>
-            <ol className="timeline">
-              {order.order_events.map((event, i) => (
-                <li key={i}>
-                  <strong>{STATUS_LABELS[event.to_state]}</strong>{" "}
-                  <span className="muted">
-                    by {event.actor_role}, {formatIst(event.created_at)}
-                  </span>
-                  {event.reason && <p className="reason">“{event.reason}”</p>}
-                </li>
-              ))}
-            </ol>
+            <h2>Deliver to</h2>
+            <address>
+              {address.recipient_name}
+              <br />
+              {address.line1}
+              {address.line2 && <>, {address.line2}</>}
+              {address.landmark && (
+                <>
+                  <br />
+                  Near {address.landmark}
+                </>
+              )}
+              <br />
+              {address.city}, {address.state} {address.pincode}
+            </address>
           </section>
-        </aside>
-      </main>
-    </>
+        )}
+
+        <section>
+          <h2>History</h2>
+          <ol className="timeline">
+            {order.order_events.map((event, i) => (
+              <li key={i}>
+                <strong>{STATUS_LABELS[event.to_state]}</strong>{" "}
+                <span className="muted">
+                  by {event.actor_role}, {formatIst(event.created_at)}
+                </span>
+                {event.reason && <p className="reason">“{event.reason}”</p>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </aside>
+    </div>
   );
 }

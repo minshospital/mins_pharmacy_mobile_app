@@ -1,12 +1,14 @@
 "use client";
 
+import type { OrderState } from "@minshospital/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { StatusChip } from "@/components/StatusChip";
 
 export interface QueueRow {
   id: string;
   shortId: string;
-  statusLabel: string;
+  status: OrderState;
   waitingOnCustomer: boolean;
   submittedAt: string;
   pincode: string;
@@ -61,7 +63,9 @@ export function QueueList({ rows }: { rows: QueueRow[] }) {
             onMouseEnter={() => setActive(index)}
           >
             <td className="mono">{row.shortId}</td>
-            <td>{row.statusLabel}</td>
+            <td>
+              <StatusChip status={row.status} />
+            </td>
             <td>{row.submittedAt}</td>
             <td>{row.pincode}</td>
             <td>{row.photoCount}</td>
