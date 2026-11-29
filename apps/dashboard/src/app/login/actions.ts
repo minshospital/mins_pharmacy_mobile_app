@@ -24,7 +24,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: "Email or password is incorrect." };
 
-  redirect("/queue");
+  redirect("/overview");
 }
 
 export async function signOut(): Promise<void> {
