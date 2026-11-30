@@ -298,6 +298,18 @@ kbd {
   margin: 0;
 }
 
+.card-flush > .card-head {
+  padding: 1rem 1.25rem;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-flush > .empty {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
 /* ---------- App shell ---------- */
 
 .app {
@@ -997,6 +1009,11 @@ address {
 
 .filter-bar label {
   flex: 1 1 160px;
+}
+
+.filter-bar button,
+.filter-bar .button {
+  padding-block: 0.55rem;
 }
 
 .pager {
