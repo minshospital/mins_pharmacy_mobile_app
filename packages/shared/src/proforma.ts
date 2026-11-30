@@ -18,7 +18,7 @@ export interface ProformaTotals {
 }
 
 // Indian medicine MRPs already include GST, so GST is extracted from the price, not added on.
-function gstInside(amountPaise: Paise, ratePercent: number): Paise {
+export function gstInside(amountPaise: Paise, ratePercent: number): Paise {
   return Math.round((amountPaise * ratePercent) / (100 + ratePercent));
 }
 
