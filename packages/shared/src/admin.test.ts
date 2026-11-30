@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { adminErrorMessage } from "./display.ts";
 import { parseRupees, splitList } from "./money.ts";
+import { canActorTransition } from "./order-state.ts";
 import { belowMinimumOrder } from "./proforma.ts";
 import { CreateStaffSchema, DeliverySettingsSchema, SetRoleSchema } from "./schemas.ts";
 
@@ -45,9 +46,16 @@ describe("DeliverySettingsSchema", () => {
   });
 
   it("rejects duplicate or malformed pincodes and negative amounts", () => {
-    expect(DeliverySettingsSchema.safeParse({ ...valid, pincodes: ["600001", "600001"] }).success).toBe(false);
-    expect(DeliverySettingsSchema.safeParse({ ...valid, pincodes: ["060001"] }).success).toBe(false);
-    expect(DeliverySettingsSchema.safeParse({ ...valid, deliveryFeePaise: -1 }).success).toBe(false);
+    expect(
+      DeliverySettingsSchema.safeParse({ ...valid, pincodes: ["600001", "600001"] }).success,
+    ).toBe(false);
+    expect(DeliverySettingsSchema.safeParse({ ...valid, pincodes: ["060001"] }).success).toBe(
+      false,
+    );
+    expect(DeliverySettingsSchema.safeParse({ ...valid, pincodes: [] }).success).toBe(false);
+    expect(DeliverySettingsSchema.safeParse({ ...valid, deliveryFeePaise: -1 }).success).toBe(
+      false,
+    );
     expect(DeliverySettingsSchema.safeParse({ ...valid, minOrderPaise: 1.5 }).success).toBe(false);
   });
 });
@@ -67,7 +75,9 @@ describe("CreateStaffSchema", () => {
 
   it("refuses the customer role and short passwords", () => {
     expect(CreateStaffSchema.safeParse({ ...valid, role: "customer" }).success).toBe(false);
-    expect(CreateStaffSchema.safeParse({ ...valid, temporaryPassword: "short" }).success).toBe(false);
+    expect(CreateStaffSchema.safeParse({ ...valid, temporaryPassword: "short" }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -84,6 +94,17 @@ describe("adminErrorMessage", () => {
     expect(adminErrorMessage("cannot_change_self")).toBe(
       "You cannot change your own role. Ask another admin.",
     );
-    expect(adminErrorMessage("something_else")).toBe("Could not save the change. Please try again.");
+    expect(adminErrorMessage("something_else")).toBe(
+      "Could not save the change. Please try again.",
+    );
+  });
+});
+
+describe("canActorTransition", () => {
+  it("follows the cancel rules per role", () => {
+    expect(canActorTransition("approved", "cancelled", "pharmacist")).toBe(true);
+    expect(canActorTransition("packing", "cancelled", "pharmacist")).toBe(false);
+    expect(canActorTransition("packing", "cancelled", "admin")).toBe(true);
+    expect(canActorTransition("out_for_delivery", "cancelled", "admin")).toBe(false);
   });
 });

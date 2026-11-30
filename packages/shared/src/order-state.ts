@@ -150,6 +150,11 @@ export function allowedNextStates(from: OrderState): OrderState[] {
   return Object.keys(TRANSITIONS[from] ?? {}) as OrderState[];
 }
 
+// Whether this role may make this move; used to decide which buttons to show.
+export function canActorTransition(from: OrderState, to: OrderState, role: ActorRole): boolean {
+  return TRANSITIONS[from]?.[to]?.includes(role) ?? false;
+}
+
 export function isTerminal(state: OrderState): boolean {
   return allowedNextStates(state).length === 0;
 }

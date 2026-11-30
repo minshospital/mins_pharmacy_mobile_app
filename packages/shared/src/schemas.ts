@@ -112,6 +112,7 @@ const MAX_SETTING_PAISE = 10_000_00;
 export const DeliverySettingsSchema = z.object({
   pincodes: z
     .array(PincodeSchema)
+    .min(1, "Add at least one delivery pincode")
     .max(500, "At most 500 pincodes")
     .refine((codes) => new Set(codes).size === codes.length, {
       message: "Each pincode can only be listed once",
