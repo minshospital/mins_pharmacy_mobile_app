@@ -298,6 +298,18 @@ kbd {
   margin: 0;
 }
 
+.card-flush > .card-head {
+  padding: 1rem 1.25rem;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-flush > .empty {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
 /* ---------- App shell ---------- */
 
 .app {
@@ -949,6 +961,87 @@ address {
   margin: 0;
 }
 
+/* ---------- Admin ---------- */
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.admin-narrow {
+  max-width: 560px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table td .chip {
+  margin-left: 0.5rem;
+}
+
+.role-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.role-form select {
+  width: auto;
+  margin-top: 0;
+}
+
+.role-form .alert,
+.role-form [role="status"] {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+}
+
+.filter-bar label {
+  flex: 1 1 160px;
+}
+
+.filter-bar button,
+.filter-bar .button {
+  padding-block: 0.55rem;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.cancel-order summary {
+  cursor: pointer;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.cancel-order[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.warning-note {
+  color: var(--warning);
+  background: var(--warning-soft);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  margin: 0;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1100px) {
@@ -959,7 +1052,8 @@ address {
 
 @media (max-width: 1000px) {
   .order-layout,
-  .proforma-layout {
+  .proforma-layout,
+  .admin-grid {
     grid-template-columns: 1fr;
   }
 

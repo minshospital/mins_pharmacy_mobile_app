@@ -5,7 +5,8 @@ import { supabaseEnv } from "../env";
 
 const ServiceKeySchema = z.object({ SUPABASE_SERVICE_ROLE_KEY: z.string().min(1) });
 
-// Bypasses RLS. Use only for signing storage URLs after a permission check has already passed.
+// Bypasses RLS. Use only after a permission check has passed, for signing storage URLs
+// or creating staff logins (admin only). See CLAUDE.md.
 export function createAdminClient() {
   const { SUPABASE_URL } = supabaseEnv();
   const parsed = ServiceKeySchema.safeParse(process.env);

@@ -66,3 +66,18 @@ const INVOICE_MESSAGES: Record<string, string> = {
 export function invoiceErrorMessage(code: string): string {
   return INVOICE_MESSAGES[code] ?? transitionErrorMessage(code);
 }
+
+const ADMIN_MESSAGES: Record<string, string> = {
+  forbidden: "Only an admin can do this.",
+  cannot_change_self: "You cannot change your own role. Ask another admin.",
+  user_not_found: "That staff account no longer exists.",
+  email_taken: "An account with this email already exists.",
+  name_required: "Enter the staff member's name.",
+  invalid_role: "Choose a staff role.",
+  pincode_not_serviceable: "We do not deliver to this pincode yet.",
+};
+
+// Error codes raised by the admin RPCs and the staff account action.
+export function adminErrorMessage(code: string): string {
+  return ADMIN_MESSAGES[code] ?? "Could not save the change. Please try again.";
+}

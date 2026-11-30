@@ -8,6 +8,8 @@ set client_min_messages = warning;
 -- The rollback at the end restores them.
 truncate public.profiles, public.medicines_cache, public.stock_cache, public.settings,
   public.pharmacy_sync_log, public.prescription_access_log cascade;
+-- Newer storage versions block direct deletes unless this transaction-local flag is set.
+set local storage.allow_delete_query = 'true';
 delete from storage.objects where bucket_id = 'invoices';
 delete from auth.users;
 

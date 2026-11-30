@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
-import { getDeliveryFeePaise, getLatestProforma } from "@/lib/medicines";
+import { getLatestProforma } from "@/lib/medicines";
+import { getDeliverySettings } from "@/lib/settings";
 import { getOrderDetail } from "@/lib/orders";
 import { PrescriptionViewer } from "../PrescriptionViewer";
 import { ProformaBuilder } from "./ProformaBuilder";
@@ -21,8 +22,8 @@ export default async function ProformaPage({ params }: { params: Promise<{ id: s
   if (!order) notFound();
   if (order.status !== "under_review") redirect(`/orders/${order.id}`);
 
-  const [deliveryFeePaise, previous] = await Promise.all([
-    getDeliveryFeePaise(supabase),
+  const [settings, previous] = await Promise.all([
+    getDeliverySettings(supabase),
     getLatestProforma(supabase, order.id),
   ]);
   const rejection = [...order.order_events]
@@ -63,7 +64,11 @@ export default async function ProformaPage({ params }: { params: Promise<{ id: s
           </section>
         )}
 
-        <ProformaBuilder orderId={order.id} deliveryFeePaise={deliveryFeePaise} />
+        <ProformaBuilder
+          orderId={order.id}
+          deliveryFeePaise={settings.deliveryFeePaise}
+          minOrderPaise={settings.minOrderPaise}
+        />
       </aside>
     </div>
   );

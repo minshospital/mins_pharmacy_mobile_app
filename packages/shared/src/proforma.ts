@@ -56,3 +56,8 @@ export function compareInvoiceToProforma(
   if (invoice.totalPaise === expected) return { matches: true };
   return { matches: false, differencePaise: invoice.totalPaise - expected };
 }
+
+// A minimum of 0 means no minimum is set. The pharmacist is warned, never blocked.
+export function belowMinimumOrder(totalPaise: Paise, minOrderPaise: Paise): boolean {
+  return minOrderPaise > 0 && totalPaise < minOrderPaise;
+}
