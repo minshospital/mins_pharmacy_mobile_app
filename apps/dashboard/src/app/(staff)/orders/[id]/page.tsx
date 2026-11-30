@@ -1,4 +1,4 @@
-import { allowedNextStates, formatIst } from "@minshospital/shared";
+import { allowedNextStates, canActorTransition, formatIst } from "@minshospital/shared";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import { getInvoiceSummary } from "@/lib/invoices";
 import { getOrderDetail } from "@/lib/orders";
 import { StatusChip } from "@/components/StatusChip";
 import { STATUS_LABELS } from "@/lib/status-labels";
+import { CancelOrder } from "./CancelOrder";
 import { InvoicePanel } from "./InvoicePanel";
 import { PrescriptionViewer } from "./PrescriptionViewer";
 import { ReviewActions, type ReviewOptions } from "./ReviewActions";
@@ -35,6 +36,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     canAskClarification: isPharmacist && next.has("needs_clarification"),
     canBuildProforma: isPharmacist && next.has("proforma_sent"),
   };
+  const canCancel = canActorTransition(order.status, "cancelled", role);
   const address = order.address;
 
   return (
@@ -84,6 +86,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </address>
           </section>
         )}
+
+        {canCancel && <CancelOrder orderId={order.id} />}
 
         <section>
           <h2>History</h2>

@@ -62,17 +62,6 @@ export async function searchMedicines(db: Db, query: string): Promise<MedicineOp
     );
 }
 
-export async function getDeliveryFeePaise(db: Db): Promise<number> {
-  const { data, error } = await db
-    .from("settings")
-    .select("value")
-    .eq("key", "delivery_fee_paise")
-    .maybeSingle();
-  if (error) throw new DataError("settings_query_failed");
-  const fee = z.number().int().nonnegative().safeParse(data?.value);
-  return fee.success ? fee.data : 0;
-}
-
 const PreviousProformaSchema = z.object({
   version: z.number().int(),
   total_paise: z.number().int(),

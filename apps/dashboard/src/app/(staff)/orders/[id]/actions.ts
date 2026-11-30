@@ -87,3 +87,34 @@ export async function reviewOrder(_prev: ReviewState, formData: FormData): Promi
   revalidatePath("/queue");
   return { done: true };
 }
+
+const CancelSchema = z.object({
+  orderId: z.string().uuid(),
+  reason: z.string().trim().min(1, "Please give a reason.").max(500),
+});
+
+// cancel_order goes through transition_order, so the role and state rules are the database's.
+export async function cancelOrder(_prev: ReviewState, formData: FormData): Promise<ReviewState> {
+  const { supabase } = await requireStaff(["pharmacist", "admin"]);
+  const parsed = CancelSchema.safeParse({
+    orderId: formData.get("orderId"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "That action is not valid." };
+  }
+
+  const { error } = await supabase.rpc("cancel_order", {
+    p_order_id: parsed.data.orderId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    logServerError("cancel_order", error.message);
+    return { error: transitionErrorMessage(error.message) };
+  }
+
+  revalidatePath(`/orders/${parsed.data.orderId}`);
+  revalidatePath("/queue");
+  revalidatePath("/overview");
+  return { done: true };
+}

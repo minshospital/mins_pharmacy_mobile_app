@@ -1,7 +1,7 @@
 "use client";
 
 import { formatRupees } from "@minshospital/shared/money";
-import { calculateProforma } from "@minshospital/shared/proforma";
+import { belowMinimumOrder, calculateProforma } from "@minshospital/shared/proforma";
 import { useActionState, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { MedicineOption } from "@/lib/medicines";
 import { searchMedicinesAction, sendProforma, type SendProformaState } from "./actions";
@@ -65,9 +65,11 @@ function StockNote({ medicine, quantity }: { medicine: MedicineOption; quantity:
 export function ProformaBuilder({
   orderId,
   deliveryFeePaise,
+  minOrderPaise,
 }: {
   orderId: string;
   deliveryFeePaise: number;
+  minOrderPaise: number;
 }) {
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
@@ -286,6 +288,12 @@ export function ProformaBuilder({
           <strong>{formatRupees(totals.totalPaise)}</strong>
         </dd>
       </dl>
+      {lines.length > 0 && belowMinimumOrder(totals.totalPaise, minOrderPaise) && (
+        <p className="warning-note" role="status">
+          This total is below the minimum order of {formatRupees(minOrderPaise)}. You can still send
+          it.
+        </p>
+      )}
       <p className="muted small">
         Out-of-stock lines are shown to the customer but not charged. Prices and stock are
         re-checked when you send.
