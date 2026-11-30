@@ -1,4 +1,5 @@
 import "server-only";
+import { proformaToInvoiceDraft, type ManualInvoiceDraft } from "@minshospital/shared";
 import { z } from "zod";
 import type { StaffSession } from "./auth";
 import { DataError } from "./orders";
@@ -61,4 +62,44 @@ export async function getInvoiceSummary(db: Db, orderId: string): Promise<Invoic
     mismatchAcknowledged: row.mismatch_acknowledged_at !== null,
     proformaSubtotalPaise: proformaQuery.data ? Number(proformaQuery.data.subtotal_paise) : null,
   };
+}
+
+const DraftProformaSchema = z.object({
+  proforma_lines: z.array(
+    z.object({
+      medicine_id: z.string(),
+      name: z.string(),
+      quantity: z.number().int(),
+      unit_price_paise: z.coerce.number().int(),
+      gst_rate_percent: z.coerce.number(),
+      in_stock: z.boolean(),
+    }),
+  ),
+});
+
+// Pre-fills the manual invoice form from the proforma the customer approved.
+export async function getInvoiceDraft(db: Db, orderId: string): Promise<ManualInvoiceDraft | null> {
+  const { data, error } = await db
+    .from("proformas")
+    .select(
+      "proforma_lines(medicine_id, name, quantity, unit_price_paise, gst_rate_percent, in_stock)",
+    )
+    .eq("order_id", orderId)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new DataError("proforma_query_failed");
+  if (!data) return null;
+
+  const proforma = DraftProformaSchema.parse(data);
+  return proformaToInvoiceDraft(
+    proforma.proforma_lines.map((line) => ({
+      medicineId: line.medicine_id,
+      name: line.name,
+      quantity: line.quantity,
+      unitPricePaise: line.unit_price_paise,
+      gstRatePercent: line.gst_rate_percent,
+      inStock: line.in_stock,
+    })),
+  );
 }

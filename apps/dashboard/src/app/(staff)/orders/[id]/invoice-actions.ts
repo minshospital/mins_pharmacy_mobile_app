@@ -1,8 +1,14 @@
 "use server";
 
-import { formatRupees, invoiceErrorMessage } from "@minshospital/shared";
+import {
+  buildManualInvoice,
+  formatRupees,
+  invoiceErrorMessage,
+  ManualInvoiceInputSchema,
+} from "@minshospital/shared";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
 import { checkInvoicePdf } from "@/lib/invoice-pdf";
@@ -79,6 +85,44 @@ export async function linkInvoiceAction(
 
 const OrderIdSchema = z.string().uuid();
 
+function parseJson(raw: FormDataEntryValue | null): unknown {
+  if (typeof raw !== "string") return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+// Used when the pharmacy software cannot be read: the pharmacist types in the printed invoice.
+export async function linkManualInvoiceAction(
+  _prev: InvoiceActionState,
+  formData: FormData,
+): Promise<InvoiceActionState> {
+  const { supabase } = await requireStaff(["pharmacist"]);
+  const orderId = OrderIdSchema.safeParse(formData.get("orderId"));
+  if (!orderId.success) return { error: invoiceErrorMessage("order_not_found") };
+
+  const input = ManualInvoiceInputSchema.safeParse(parseJson(formData.get("invoice")));
+  if (!input.success) {
+    return { error: input.error.issues[0]?.message ?? "Check the invoice details." };
+  }
+  const built = buildManualInvoice(input.data);
+  if (!built.ok) return { error: built.message };
+
+  const { error } = await supabase.functions.invoke("link-invoice", {
+    body: {
+      orderId: orderId.data,
+      invoiceNumber: built.invoice.invoiceNumber,
+      invoice: built.invoice,
+    },
+  });
+  if (error) return { error: await functionErrorMessage(error) };
+
+  revalidatePath(`/orders/${orderId.data}`);
+  redirect(`/orders/${orderId.data}`);
+}
+
 export async function uploadInvoicePdfAction(
   _prev: InvoiceActionState,
   formData: FormData,
@@ -110,6 +154,9 @@ export async function uploadInvoicePdfAction(
   });
   if (error) {
     logServerError("attach_invoice_pdf", error.message);
+    // Only an unattached file can be removed (storage policy), so this never touches a live PDF.
+    const { error: removeError } = await supabase.storage.from("invoices").remove([path]);
+    if (removeError) logServerError("remove_orphan_invoice_pdf", removeError.name);
     return { error: invoiceErrorMessage(error.message) };
   }
 
@@ -136,4 +183,30 @@ export async function releaseForPaymentAction(
 
   revalidatePath(`/orders/${orderId.data}`);
   return { notice: "Sent to the customer for payment." };
+}
+
+export type InvoicePdfLink = { ok: true; url: string } | { ok: false; message: string };
+
+const INVOICE_URL_SECONDS = 60;
+
+// Logs the staff view first; the signed URL is issued only if logging succeeded.
+export async function openInvoicePdfAction(orderId: string): Promise<InvoicePdfLink> {
+  const { supabase } = await requireStaff(["pharmacist", "admin"]);
+  const id = OrderIdSchema.safeParse(orderId);
+  if (!id.success) return { ok: false, message: invoiceErrorMessage("order_not_found") };
+
+  const { data: path, error } = await supabase.rpc("log_invoice_view", { p_order_id: id.data });
+  if (error || typeof path !== "string") {
+    logServerError("log_invoice_view", error?.message ?? "no_path");
+    return { ok: false, message: invoiceErrorMessage(error?.message ?? "invoice_pdf_missing") };
+  }
+
+  const { data, error: signError } = await supabase.storage
+    .from("invoices")
+    .createSignedUrl(path, INVOICE_URL_SECONDS);
+  if (signError || !data) {
+    logServerError("sign_invoice_pdf", signError?.name ?? "no_url");
+    return { ok: false, message: "The PDF could not be opened. Please try again." };
+  }
+  return { ok: true, url: data.signedUrl };
 }

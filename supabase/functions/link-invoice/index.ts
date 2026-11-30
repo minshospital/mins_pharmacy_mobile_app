@@ -1,17 +1,34 @@
 import { z } from "zod";
 import {
+  InvoiceSchema,
   linkInvoice,
+  ManualInvoiceProvider,
+  type Invoice,
   type InvoiceLinkStore,
+  type PharmacyProvider,
   type ProformaTotals,
 } from "../../../packages/shared/src/index.ts";
 import { serviceClient, userClient } from "../_shared/clients.ts";
 import { json, logError, serverError } from "../_shared/http.ts";
 import { createPharmacyProvider } from "../_shared/provider.ts";
 
-const BodySchema = z.object({
-  orderId: z.string().uuid(),
-  invoiceNumber: z.string().trim().min(1).max(64),
-});
+// `invoice` is sent only when the pharmacist typed the invoice in because the pharmacy
+// software could not be read. Its PDF is then uploaded separately.
+const BodySchema = z
+  .object({
+    orderId: z.string().uuid(),
+    invoiceNumber: z.string().trim().min(1).max(64),
+    invoice: InvoiceSchema.optional(),
+  })
+  .refine((body) => !body.invoice || body.invoice.invoiceNumber === body.invoiceNumber);
+
+function enteredInvoiceProvider(invoice: Invoice): PharmacyProvider {
+  return new ManualInvoiceProvider({
+    findInvoice: async (invoiceNumber) =>
+      invoiceNumber === invoice.invoiceNumber ? invoice : null,
+    findPdf: async () => null,
+  });
+}
 
 const REASON_MESSAGES = {
   order_not_approved: "This order is not waiting for an invoice.",
@@ -27,7 +44,7 @@ Deno.serve(async (request) => {
   if (!authorization) return json({ error: "Sign in first" }, 401);
 
   const body = BodySchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return json({ error: "Order and invoice number are required." }, 400);
+  if (!body.success) return json({ error: "Check the order and invoice details." }, 400);
 
   const asUser = userClient(authorization);
   const { data: authData, error: authError } = await asUser.auth.getUser();
@@ -124,7 +141,9 @@ Deno.serve(async (request) => {
   };
 
   try {
-    const result = await linkInvoice({ provider: createPharmacyProvider(db), store }, body.data);
+    const { orderId, invoiceNumber, invoice } = body.data;
+    const provider = invoice ? enteredInvoiceProvider(invoice) : createPharmacyProvider(db);
+    const result = await linkInvoice({ provider, store }, { orderId, invoiceNumber });
     if (result.ok) return json(result);
     const status = result.reason === "pharmacy_error" ? 502 : 409;
     return json({ error: REASON_MESSAGES[result.reason], reason: result.reason }, status);
