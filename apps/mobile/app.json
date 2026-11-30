@@ -5,7 +5,9 @@
     "scheme": "minshospital",
     "version": "0.0.1",
     "orientation": "portrait",
-    "android": { "package": "com.minshospital.pharmacy" },
+    "android": {
+      "package": "com.minshospital.pharmacy"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
@@ -15,6 +17,12 @@
         {
           "cameraPermission": "Allow camera access to photograph your prescription.",
           "photosPermission": "Allow photo access to attach your prescription."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "order-updates"
         }
       ]
     ]
