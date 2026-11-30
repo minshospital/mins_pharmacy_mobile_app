@@ -25,13 +25,13 @@ The audience is everyday Indian customers, including older people. The app shoul
 
 ## 3. Navigation (routes)
 
-| Route | File | Purpose |
-|---|---|---|
-| `/login` | `app/(auth)/login.tsx` | Phone number and OTP login |
-| `/` | `app/(app)/index.tsx` | Home: list of my orders, plus "Upload a prescription" |
-| `/orders/new` | `app/(app)/orders/new.tsx` | New order: add prescription photos and choose an address |
-| `/orders/[id]` | `app/(app)/orders/[id].tsx` | Order detail: status, quote review, invoice, COD |
-| `/addresses` | `app/(app)/addresses.tsx` | Add a delivery address |
+| Route          | File                        | Purpose                                                  |
+| -------------- | --------------------------- | -------------------------------------------------------- |
+| `/login`       | `app/(auth)/login.tsx`      | Phone number and OTP login                               |
+| `/`            | `app/(app)/index.tsx`       | Home: list of my orders, plus "Upload a prescription"    |
+| `/orders/new`  | `app/(app)/orders/new.tsx`  | New order: add prescription photos and choose an address |
+| `/orders/[id]` | `app/(app)/orders/[id].tsx` | Order detail: status, quote review, invoice, COD         |
+| `/addresses`   | `app/(app)/addresses.tsx`   | Add a delivery address                                   |
 
 `app/_layout.tsx` sends a signed-out user to `/login` and a signed-in user to `/`. Keep this logic.
 There is currently **no header, tab bar or back-button styling**, so a design for these is needed. A suggested layout is a bottom tab bar with **Orders**, **Upload** and **Account**, plus a stack header on the detail screens.
@@ -39,14 +39,17 @@ There is currently **no header, tab bar or back-button styling**, so a design fo
 ## 4. Screens in detail
 
 ### 4.1 Login (`/login`)
+
 There are two steps on one screen.
 
 **Step "phone"**
+
 - Title: "Mins Hospital Pharmacy"
 - Input: Mobile number. Numeric keypad, placeholder `98765 43210`, max 14 characters. A fixed **+91** prefix would help.
 - Button: **Send code**. Shows a spinner while busy.
 
 **Step "code"**
+
 - Text: "Enter the 6 digit code sent by SMS"
 - Input: a 6-digit code on a numeric keypad. This is a good place for 6 separate OTP boxes.
 - Button: **Verify**. Shows a spinner while busy.
@@ -56,6 +59,7 @@ There are two steps on one screen.
 Nice additions: a resend-code timer, and the pharmacy licence number and pharmacist name in the footer (a compliance requirement; placeholder text is fine).
 
 ### 4.2 Home / My orders (`/`)
+
 - Primary button: **Upload a prescription** (goes to `/orders/new`). This is the main call to action, so make it prominent, for example a large card or a floating action button.
 - Order list with pull-to-refresh. Each row shows:
   - **Status**, shown as a coloured badge (see §5)
@@ -65,35 +69,40 @@ Nice additions: a resend-code timer, and the pharmacy licence number and pharmac
 - An error message is shown if loading fails.
 
 ### 4.3 New order (`/orders/new`)
+
 **Section: Prescription photos**
+
 - Thumbnail grid of the photos picked so far. Each is about 90×120 and portrait. Adding a remove (×) button on each thumbnail is recommended.
 - Two buttons: **Take photo** (camera) and **Choose from gallery** (multi-select).
 - Camera permission denied: alert "Camera needed: Allow camera access to photograph your prescription."
 
 **Section: Delivery address**
+
 - A radio list of saved addresses, one line each: "Name, House/street, City Pincode". The first one is selected by default.
 - Link: **Add an address** (goes to `/addresses`).
 - No address: alert "Address needed: Add a delivery address first."
 
 **Upload and submit**
+
 - Progress text while uploading: "Uploading 2 of 3 photos". A progress bar would be better.
 - Error text in red.
 - Button: **Submit prescription**, which shows "Submitting..." and is disabled while busy.
 - On success it goes back to Home.
 
 ### 4.4 Add address (`/addresses`)
+
 The form fields, in order:
 
-| Field | Label | Keyboard | Required |
-|---|---|---|---|
-| recipientName | Name | text | yes |
-| phone | Mobile number | numeric | yes |
-| line1 | House, street | text | yes |
-| line2 | Area (optional) | text | no |
-| landmark | Landmark (optional) | text | no |
-| city | City | text | yes |
-| state | State | text | yes |
-| pincode | Pincode | numeric, 6 digits | yes |
+| Field         | Label               | Keyboard          | Required |
+| ------------- | ------------------- | ----------------- | -------- |
+| recipientName | Name                | text              | yes      |
+| phone         | Mobile number       | numeric           | yes      |
+| line1         | House, street       | text              | yes      |
+| line2         | Area (optional)     | text              | no       |
+| landmark      | Landmark (optional) | text              | no       |
+| city          | City                | text              | yes      |
+| state         | State               | text              | yes      |
+| pincode       | Pincode             | numeric, 6 digits | yes      |
 
 - Button: **Save address**. On success it goes back.
 - Error messages are shown in red, for example:
@@ -104,13 +113,16 @@ The form fields, in order:
 - The form currently uses placeholders only. Use proper floating labels, and show errors inline under each field.
 
 ### 4.5 Order detail (`/orders/[id]`)
+
 This is pull-to-refresh, and its sections appear depending on the order status.
 
 **Header**
+
 - Status (badge plus a large title), and "Placed 28 Nov 2026, 10:32 am".
 - A **status timeline or stepper** is recommended: Submitted → Under review → Quote sent → Approved → Invoice → Packing → Out for delivery → Delivered.
 
 **Proforma (quote)** is shown when a quote exists.
+
 - Title: "Proforma (quote)"
 - One row per medicine:
   - "Name × qty" on the left and the line price on the right
@@ -120,6 +132,7 @@ This is pull-to-refresh, and its sections appear depending on the order status.
 - Note: "Prices are confirmed on the final tax invoice from the pharmacy."
 
 **Review controls** appear only when the status is `proforma_sent`.
+
 - Main button: **Approve quote**. While busy it shows "Checking stock...".
 - Text buttons: **Request changes** (green) and **Reject** (red).
 - Choosing either opens a text box with a 500-character limit:
@@ -129,6 +142,7 @@ This is pull-to-refresh, and its sections appear depending on the order status.
 - A bottom sheet or modal would work well for this.
 
 **Tax invoice** is shown from `payment_pending` onwards.
+
 - Rows: Invoice no., Date, then **either** IGST **or** CGST and SGST, followed by Includes GST and **Invoice total** in bold.
 - Link: **Download invoice (PDF)**, if a PDF exists.
 - When the status is `payment_pending`, a main button: **Pay cash on delivery**. While busy it shows "Confirming...".
@@ -136,24 +150,24 @@ This is pull-to-refresh, and its sections appear depending on the order status.
 
 ## 5. Order statuses (for badges and the timeline)
 
-| Status value | Suggested customer label | Suggested colour |
-|---|---|---|
-| prescription_submitted | Submitted | blue |
-| under_review | Pharmacist reviewing | blue |
-| needs_clarification | Clearer photo needed | amber |
-| rejected | Prescription rejected | red |
-| proforma_sent | Quote ready – please review | amber (action needed) |
-| proforma_rejected | Quote declined | grey |
-| approved | Approved | green |
-| invoice_created | Invoice being prepared | blue |
-| payment_pending | Choose payment | amber (action needed) |
-| paid | Paid | green |
-| cod_confirmed | Cash on delivery | green |
-| packing | Packing | blue |
-| out_for_delivery | Out for delivery | blue |
-| delivered | Delivered | green |
-| cancelled | Cancelled | grey |
-| delivery_failed | Delivery failed | red |
+| Status value           | Suggested customer label    | Suggested colour      |
+| ---------------------- | --------------------------- | --------------------- |
+| prescription_submitted | Submitted                   | blue                  |
+| under_review           | Pharmacist reviewing        | blue                  |
+| needs_clarification    | Clearer photo needed        | amber                 |
+| rejected               | Prescription rejected       | red                   |
+| proforma_sent          | Quote ready – please review | amber (action needed) |
+| proforma_rejected      | Quote declined              | grey                  |
+| approved               | Approved                    | green                 |
+| invoice_created        | Invoice being prepared      | blue                  |
+| payment_pending        | Choose payment              | amber (action needed) |
+| paid                   | Paid                        | green                 |
+| cod_confirmed          | Cash on delivery            | green                 |
+| packing                | Packing                     | blue                  |
+| out_for_delivery       | Out for delivery            | blue                  |
+| delivered              | Delivered                   | green                 |
+| cancelled              | Cancelled                   | grey                  |
+| delivery_failed        | Delivery failed             | red                   |
 
 At present the app shows the raw value with underscores replaced, for example "proforma sent". A single `statusLabel(status)` helper should be added and used everywhere.
 
@@ -227,6 +241,7 @@ Money is stored as **integers in paise**. Format it with `formatRupees(paise)` f
 ## 7. Missing UI that should be designed
 
 These are not built yet. Design them, and add simple screens where noted.
+
 - **Account screen**: the user's phone number, a **Log out** button (call `supabase.auth.signOut()` from `src/lib/supabase`), a list of saved addresses, and links to Privacy Policy and Terms.
 - **Pharmacy info**: the licence number and registered pharmacist name, visible somewhere permanent, such as the Account screen or the login footer. This is a legal requirement in India.
 - **Order detail extras**: the status timeline, prescription photo thumbnails, the delivery address, and a reason banner when the order is rejected or needs a clearer photo.

@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createUserClient } from "./supabase/server";
 import { checkRole, type StaffRole } from "./roles";
+import { logServerError } from "./log";
 
 export interface StaffSession {
   userId: string;
@@ -17,11 +18,17 @@ export async function requireStaff(allowed: readonly StaffRole[]): Promise<Staff
   const user = userData.user;
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("role, must_change_password")
     .eq("id", user.id)
     .maybeSingle();
+
+  // A failed read (e.g. an unapplied migration) must not look like "not a staff account".
+  if (error) {
+    logServerError("requireStaff.profile", error.code ?? "unknown");
+    throw new Error("Could not load your staff profile. Please try again.");
+  }
 
   const check = checkRole(profile?.role, allowed);
   if (!check.ok) redirect(check.reason === "not_staff" ? "/login?error=not_staff" : "/forbidden");
