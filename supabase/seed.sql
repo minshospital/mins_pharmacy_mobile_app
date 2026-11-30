@@ -1,7 +1,10 @@
 -- Local development seed. Loaded by `supabase db reset`. Fake data only.
 -- Gives the proforma builder something to search before the real pharmacy API is connected.
 
-insert into public.settings (key, value) values ('delivery_fee_paise', '3000')
+insert into public.settings (key, value) values
+  ('delivery_fee_paise', '3000'),
+  ('min_order_paise', '20000'),
+  ('delivery_pincodes', '["600001", "600002", "600003"]')
 on conflict (key) do nothing;
 
 insert into public.medicines_cache (id, name, mrp_paise, gst_rate_percent, schedule) values
