@@ -6,6 +6,7 @@ import { checkRole, type StaffRole } from "./roles";
 export interface StaffSession {
   userId: string;
   role: StaffRole;
+  mustChangePassword: boolean;
   supabase: Awaited<ReturnType<typeof createUserClient>>;
 }
 
@@ -18,12 +19,17 @@ export async function requireStaff(allowed: readonly StaffRole[]): Promise<Staff
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, must_change_password")
     .eq("id", user.id)
     .maybeSingle();
 
   const check = checkRole(profile?.role, allowed);
   if (!check.ok) redirect(check.reason === "not_staff" ? "/login?error=not_staff" : "/forbidden");
 
-  return { userId: user.id, role: check.role, supabase };
+  return {
+    userId: user.id,
+    role: check.role,
+    mustChangePassword: profile?.must_change_password === true,
+    supabase,
+  };
 }

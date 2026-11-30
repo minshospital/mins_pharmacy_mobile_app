@@ -5,53 +5,39 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { PHARMACY_INFO } from "@/lib/pharmacy-info";
 import { Wordmark } from "../brand";
-import { BoxIcon, GridIcon, InboxIcon, SettingsIcon, ShieldIcon, TruckIcon } from "../icons";
+import { isActive, navSections, type NavIcon } from "@/lib/nav";
+import type { StaffRole } from "@/lib/roles";
+import {
+  BoxIcon,
+  GridIcon,
+  InboxIcon,
+  SettingsIcon,
+  ShieldIcon,
+  TruckIcon,
+  UsersIcon,
+} from "../icons";
 
-interface NavLink {
-  label: string;
-  icon: ReactNode;
-  href?: string;
-  // Paths that should highlight this item besides href itself.
-  matches?: readonly string[];
-  badge?: number;
-}
-
-function isActive(pathname: string, item: NavLink): boolean {
-  const prefixes = [item.href, ...(item.matches ?? [])].filter(Boolean) as string[];
-  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
+const ICONS: Record<NavIcon, ReactNode> = {
+  grid: <GridIcon />,
+  inbox: <InboxIcon />,
+  box: <BoxIcon />,
+  truck: <TruckIcon />,
+  users: <UsersIcon />,
+  settings: <SettingsIcon />,
+  shield: <ShieldIcon />,
+};
 
 export function Sidebar({
+  role,
   queueCount,
   onNavigate,
 }: {
+  role: StaffRole;
   queueCount: number;
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
-  const sections: { title: string; items: NavLink[] }[] = [
-    {
-      title: "Work",
-      items: [
-        { label: "Overview", icon: <GridIcon />, href: "/overview" },
-        {
-          label: "Prescription queue",
-          icon: <InboxIcon />,
-          href: "/queue",
-          matches: ["/orders"],
-          badge: queueCount,
-        },
-      ],
-    },
-    {
-      title: "Fulfilment",
-      items: [
-        { label: "Packing", icon: <BoxIcon /> },
-        { label: "Delivery", icon: <TruckIcon /> },
-      ],
-    },
-    { title: "Admin", items: [{ label: "Staff & settings", icon: <SettingsIcon /> }] },
-  ];
+  const sections = navSections(role, queueCount);
 
   return (
     <nav className="sidebar" aria-label="Main">
@@ -73,13 +59,13 @@ export function Sidebar({
                       aria-current={isActive(pathname, item) ? "page" : undefined}
                       onClick={onNavigate}
                     >
-                      {item.icon}
+                      {ICONS[item.icon]}
                       <span>{item.label}</span>
                       {item.badge ? <span className="nav-badge">{item.badge}</span> : null}
                     </Link>
                   ) : (
                     <span className="nav-item nav-soon" aria-disabled="true">
-                      {item.icon}
+                      {ICONS[item.icon]}
                       <span>{item.label}</span>
                       <span className="soon-tag">Soon</span>
                     </span>
