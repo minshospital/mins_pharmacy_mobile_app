@@ -85,3 +85,38 @@ export const SendProformaInputSchema = z.object({
     }),
 });
 export type SendProformaInput = z.infer<typeof SendProformaInputSchema>;
+
+export const StaffRoleSchema = z.enum(["pharmacist", "packer", "rider", "admin"]);
+export type StaffRole = z.infer<typeof StaffRoleSchema>;
+
+export const CreateStaffSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  fullName: z.string().trim().min(1, "Enter the staff member's name").max(100),
+  role: StaffRoleSchema,
+  temporaryPassword: z
+    .string()
+    .min(12, "The temporary password needs at least 12 characters")
+    .max(72),
+});
+export type CreateStaff = z.infer<typeof CreateStaffSchema>;
+
+// "customer" removes someone from staff.
+export const SetRoleSchema = z.object({
+  userId: z.string().uuid(),
+  role: z.union([StaffRoleSchema, z.literal("customer")]),
+});
+export type SetRole = z.infer<typeof SetRoleSchema>;
+
+const MAX_SETTING_PAISE = 10_000_00;
+
+export const DeliverySettingsSchema = z.object({
+  pincodes: z
+    .array(PincodeSchema)
+    .max(500, "At most 500 pincodes")
+    .refine((codes) => new Set(codes).size === codes.length, {
+      message: "Each pincode can only be listed once",
+    }),
+  deliveryFeePaise: PaiseSchema.nonnegative().max(MAX_SETTING_PAISE),
+  minOrderPaise: PaiseSchema.nonnegative().max(MAX_SETTING_PAISE),
+});
+export type DeliverySettings = z.infer<typeof DeliverySettingsSchema>;
