@@ -181,6 +181,7 @@ Git and workflow
 
 - Small, focused commits with conventional messages (`feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `docs:`).
 - Work on feature branches and open pull requests. Never commit directly to `master`.
+- Never delete a branch, local or remote, unless the user explicitly asks. This includes after a merge (no `git branch -d`/`-D`, no `git push --delete`, no `--delete-branch` on PR merge).
 - Never commit secrets, keys, `.env` files, or real patient data. Use fake data for seeds and tests.
 - Update this file when the stack, features, or rules change.
 
