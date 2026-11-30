@@ -168,5 +168,87 @@ select is(
   0, 'another customer cannot see the invoice PDFs');
 reset role;
 
+-- Staff PDF access and cleanup of unattached uploads.
+insert into auth.users (id, phone) values
+  ('00000000-0000-0000-0000-0000000000d1', '+919000000004'),
+  ('00000000-0000-0000-0000-0000000000e1', '+919000000005');
+update public.profiles set role = 'rider' where id = '00000000-0000-0000-0000-0000000000d1';
+update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000e1';
+insert into storage.objects (bucket_id, name) values
+  ('invoices', '20000000-0000-0000-0000-00000000000e/invoice-orphan.pdf');
+
+create function tests.view_invoice(p_order uuid) returns text
+language plpgsql
+as $$
+begin
+  return public.log_invoice_view(p_order);
+exception when others then
+  return sqlerrm;
+end;
+$$;
+grant execute on function tests.view_invoice(uuid) to authenticated;
+
+create function tests.remove(p_name text) returns int
+language plpgsql
+as $$
+declare
+  v_count int;
+begin
+  delete from storage.objects where bucket_id = 'invoices' and name = p_name;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+grant execute on function tests.remove(text) to authenticated;
+
+select tests.as_user('00000000-0000-0000-0000-0000000000c1');
+select is(
+  (select count(*)::int from storage.objects where bucket_id = 'invoices'),
+  3, 'a pharmacist can see every invoice PDF');
+select is(tests.view_invoice('20000000-0000-0000-0000-00000000000c'),
+  '20000000-0000-0000-0000-00000000000c/invoice.pdf', 'a pharmacist view returns the PDF path');
+select is(tests.view_invoice('20000000-0000-0000-0000-00000000000a'), 'invoice_pdf_missing',
+  'viewing an order without an invoice PDF fails');
+select is(tests.remove('20000000-0000-0000-0000-00000000000e/invoice-1.pdf'), 0,
+  'a pharmacist cannot remove an attached PDF');
+select is(tests.remove('20000000-0000-0000-0000-00000000000e/invoice-orphan.pdf'), 1,
+  'a pharmacist can remove an unattached upload');
+reset role;
+
+select is(
+  (select count(*)::int from public.invoice_access_log
+   where order_id = '20000000-0000-0000-0000-00000000000c'
+     and viewer_id = '00000000-0000-0000-0000-0000000000c1'),
+  1, 'the pharmacist view is logged');
+
+select tests.as_user('00000000-0000-0000-0000-0000000000e1');
+select is(tests.view_invoice('20000000-0000-0000-0000-00000000000d'),
+  '20000000-0000-0000-0000-00000000000d/invoice.pdf', 'an admin can view an invoice PDF');
+select is((select count(*)::int from public.invoice_access_log), 2,
+  'an admin can read the invoice access log');
+select is(tests.remove('20000000-0000-0000-0000-00000000000c/invoice.pdf'), 0,
+  'an admin cannot remove invoice PDFs');
+reset role;
+
+select tests.as_user('00000000-0000-0000-0000-0000000000d1');
+select is(
+  (select count(*)::int from storage.objects where bucket_id = 'invoices'),
+  0, 'a rider cannot see invoice PDFs');
+select is(tests.view_invoice('20000000-0000-0000-0000-00000000000c'), 'forbidden_actor',
+  'a rider cannot view an invoice PDF');
+reset role;
+
+select tests.as_user('00000000-0000-0000-0000-0000000000c1');
+select is((select count(*)::int from public.invoice_access_log), 0,
+  'a pharmacist cannot read the invoice access log');
+reset role;
+
+select tests.as_user('00000000-0000-0000-0000-0000000000a1');
+select is(tests.view_invoice('20000000-0000-0000-0000-00000000000c'), 'forbidden_actor',
+  'a customer cannot use the staff invoice view');
+select is(tests.remove('20000000-0000-0000-0000-00000000000c/invoice.pdf'), 0,
+  'a customer cannot remove invoice PDFs');
+reset role;
+
 select * from finish();
 rollback;
