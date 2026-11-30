@@ -1,10 +1,12 @@
 "use client";
 
 import { formatIst, formatRupees } from "@minshospital/shared";
-import { useActionState } from "react";
+import Link from "next/link";
+import { useActionState, useState, useTransition } from "react";
 import type { InvoiceSummary } from "@/lib/invoices";
 import {
   linkInvoiceAction,
+  openInvoicePdfAction,
   releaseForPaymentAction,
   uploadInvoicePdfAction,
   type InvoiceActionState,
@@ -40,6 +42,10 @@ function LinkInvoiceForm({ orderId }: { orderId: string }) {
       <button type="submit" disabled={pending} className="primary">
         {pending ? "Reading invoice…" : state.error ? "Try again" : "Link invoice"}
       </button>
+      <p className="muted small">
+        Pharmacy software not responding?{" "}
+        <Link href={`/orders/${orderId}/invoice`}>Enter the invoice by hand</Link>
+      </p>
     </form>
   );
 }
@@ -78,6 +84,33 @@ function ReleaseForm({ orderId, mismatch }: { orderId: string; mismatch: boolean
         {pending ? "Sending…" : "Send to customer for payment"}
       </button>
     </form>
+  );
+}
+
+function ViewPdfButton({ orderId }: { orderId: string }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function open() {
+    setError(null);
+    startTransition(async () => {
+      const result = await openInvoicePdfAction(orderId);
+      if (result.ok) window.open(result.url, "_blank", "noopener,noreferrer");
+      else setError(result.message);
+    });
+  }
+
+  return (
+    <div className="stack">
+      <button type="button" onClick={open} disabled={pending}>
+        {pending ? "Opening…" : "View PDF"}
+      </button>
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -125,6 +158,7 @@ export function InvoicePanel({ orderId, invoice, canLink, canRelease }: InvoiceP
       <h2>Invoice</h2>
       {!invoice && canLink && <LinkInvoiceForm orderId={orderId} />}
       {invoice && <InvoiceDetails invoice={invoice} />}
+      {invoice?.hasPdf && <ViewPdfButton orderId={orderId} />}
       {invoice && canRelease && !invoice.hasPdf && <UploadPdfForm orderId={orderId} />}
       {invoice && canRelease && invoice.hasPdf && (
         <ReleaseForm orderId={orderId} mismatch={!invoice.matchesProforma} />
