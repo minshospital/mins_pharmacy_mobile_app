@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CUSTOMER_NOTIFY_STATES } from "./notifications.ts";
 import { ACTOR_ROLES, ORDER_STATES, listTransitions } from "./order-state.ts";
 
 const migrationsDir = new URL("../../../supabase/migrations/", import.meta.url);
@@ -10,6 +11,7 @@ function readMigration(name: string): string {
 
 const foundations = readMigration("20261124100001_foundations.sql");
 const orders = readMigration("20261124100002_orders.sql");
+const pushNotifications = readMigration("20261201100000_push_notifications.sql");
 
 function enumValues(sql: string, enumName: string): string[] {
   const match = new RegExp(`create type public\\.${enumName} as enum \\(([^)]*)\\)`).exec(sql);
@@ -45,5 +47,12 @@ describe("database stays in step with the shared state machine", () => {
     }));
 
     expect(rows).toEqual(expected);
+  });
+
+  it("queues notifications for the same customer-facing states", () => {
+    const match = /notify_customer_states\(\)[\s\S]*?array\[([\s\S]*?)\]/.exec(pushNotifications);
+    if (!match?.[1]) throw new Error("notify_customer_states not found in migration");
+    const states = [...match[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    expect(states).toEqual([...CUSTOMER_NOTIFY_STATES]);
   });
 });
