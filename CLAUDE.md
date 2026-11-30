@@ -197,6 +197,7 @@ PHARMACY_API_BASE_URL            # server only, once confirmed
 PHARMACY_API_KEY                 # server only, once confirmed
 WHATSAPP_ACCESS_TOKEN            # server only
 WHATSAPP_PHONE_NUMBER_ID
+EXPO_ACCESS_TOKEN                # server only, optional (Expo enhanced push security)
 EXPO_PUBLIC_SUPABASE_URL
 EXPO_PUBLIC_SUPABASE_ANON_KEY
 ```
@@ -229,3 +230,5 @@ pnpm --filter @minshospital/mobile start     # Expo dev server for the customer 
 Staff sign in to the dashboard with email and password; customers use phone OTP in the mobile app. A new auth user is always a `customer`. An admin creates staff logins on `/admin/staff` with a temporary password; `admin_onboard_staff` then sets the role and `must_change_password`, and the staff member must set their own password at `/account/password` before using the dashboard. Role changes go through `admin_set_staff_role` (admins cannot change their own role). The dashboard reads Supabase env vars on the server only (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) and uses the service role only for two things: signing prescription URLs after `log_prescription_view` has passed, and creating (or rolling back) a staff auth user in the admin-only `createStaffAction`. Next.js 16 uses `src/proxy.ts` (formerly middleware) for session refresh.
 
 The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Edge Functions live in `supabase/functions` and import pure logic from `packages/shared` (relative imports carry `.ts` extensions so Deno can resolve them). Keep decision logic in `packages/shared` behind ports and keep the functions thin.
+
+Push notifications: a trigger on `order_events` queues customer-facing changes in `notification_outbox`; a `pg_cron` job calls the `dispatch-notifications` Edge Function every minute through `pg_net`, which sends them with Expo and retries failures. The job reads Vault secrets `project_url` and `service_role_key` and does nothing until both exist. The mobile app needs `extra.eas.projectId` (from `eas init`) and a development build to receive push; Expo Go cannot.
