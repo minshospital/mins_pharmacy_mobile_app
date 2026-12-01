@@ -228,7 +228,7 @@ select is(tests.try($$update public.proformas set total_paise = 1$$),
   'denied', 'proformas cannot be edited');
 select is(tests.try($$update public.orders set assigned_rider_id = '00000000-0000-0000-0000-0000000000e2'
   where id = '20000000-0000-0000-0000-00000000000b'$$),
-  'ok:1', 'pharmacist can assign a rider');
+  'denied', 'pharmacist cannot set a rider directly (assign_rider does it)');
 select is(tests.try($$update public.orders set status = 'paid' where id = '20000000-0000-0000-0000-00000000000b'$$),
   'denied', 'pharmacist cannot set status directly');
 select is(tests.try($$insert into public.settings (key, value) values ('x', '1')$$),
@@ -252,7 +252,7 @@ select is(tests.try('select 1 from public.stock_cache'), 'ok:1', 'packer reads s
 select is(tests.try('select 1 from public.pharmacy_sync_log'), 'ok:0', 'packer cannot read the sync log');
 select is(tests.try('select 1 from public.payments'), 'ok:0', 'packer cannot read payments');
 select is(tests.try($$update public.orders set assigned_rider_id = null$$),
-  'ok:0', 'packer cannot assign riders');
+  'denied', 'packer cannot assign riders');
 select is(tests.try($$insert into public.proformas (order_id, version, subtotal_paise, gst_included_paise,
   delivery_fee_paise, total_paise, created_by)
   values ('20000000-0000-0000-0000-00000000000a', 3, 1, 0, 0, 1, '00000000-0000-0000-0000-0000000000d1')$$),
@@ -271,7 +271,7 @@ select is(tests.try('select 1 from public.medicines_cache'), 'ok:0', 'rider cann
 select is(tests.try($$update public.deliveries set delivered_at = now()$$),
   'denied', 'rider cannot write deliveries directly');
 select is(tests.try($$update public.orders set assigned_rider_id = null$$),
-  'ok:0', 'rider cannot reassign orders');
+  'denied', 'rider cannot reassign orders');
 reset role;
 
 -- Another rider sees nothing of order A.
