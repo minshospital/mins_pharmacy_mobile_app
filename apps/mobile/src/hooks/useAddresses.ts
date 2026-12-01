@@ -100,5 +100,5 @@ export function useAddresses() {
     return true;
   }
 
-  return { addresses, loading, error, addAddress };
+  return { addresses, loading, error, addAddress, refresh };
 }

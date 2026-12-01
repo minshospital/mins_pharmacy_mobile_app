@@ -37,10 +37,23 @@ export function useOtpLogin() {
     if (err) setError("That code is incorrect or has expired.");
   }
 
+  async function resendCode(): Promise<boolean> {
+    if (!phone) return false;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.auth.signInWithOtp({ phone });
+    setBusy(false);
+    if (err) {
+      setError("We could not resend the code. Please wait a minute and try again.");
+      return false;
+    }
+    return true;
+  }
+
   function changeNumber() {
     setStep("phone");
     setError(null);
   }
 
-  return { step, busy, error, requestCode, verifyCode, changeNumber };
+  return { step, phone, busy, error, requestCode, verifyCode, resendCode, changeNumber };
 }
