@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PincodeSchema } from "@minshospital/shared";
+import { PincodeSchema } from "@minshospital/shared/schemas";
 
 const PincodeListSchema = z.array(PincodeSchema);
 
