@@ -30,7 +30,7 @@ const TONE_ICON: Record<StatusTone, ComponentProps<typeof Ionicons>["name"]> = {
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { order, proforma, invoice, events, loading, error, refresh } = useOrder(id);
+  const { order, proforma, invoice, events, deliveryCode, loading, error, refresh } = useOrder(id);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const header = <Header title="Order Details" back />;
 
@@ -92,8 +92,26 @@ export default function OrderScreen() {
         </View>
       </View>
       <ErrorText message={error} />
+      {deliveryCode ? <DeliveryCodeCard code={deliveryCode} /> : null}
       <Timeline steps={steps} renderExtra={renderExtra} />
     </Screen>
+  );
+}
+
+function DeliveryCodeCard({ code }: { code: string }) {
+  return (
+    <Card>
+      <Text style={styles.cardTitle}>Delivery Code</Text>
+      <Text
+        style={styles.deliveryCode}
+        accessibilityLabel={`Delivery code ${code.split("").join(" ")}`}
+      >
+        {code}
+      </Text>
+      <Text style={styles.note}>
+        Share this code with the rider only when you receive your medicines.
+      </Text>
+    </Card>
   );
 }
 
@@ -278,6 +296,13 @@ const styles = StyleSheet.create({
   caption: { fontSize: 14, color: colors.muted },
   amount: { fontSize: 22, fontWeight: "700", color: colors.text },
   cardTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
+  deliveryCode: {
+    fontSize: 40,
+    fontWeight: "700",
+    letterSpacing: 12,
+    textAlign: "center",
+    color: colors.primary,
+  },
   block: { gap: 10 },
   divider: { height: 1, backgroundColor: colors.border },
   line: { gap: 2 },

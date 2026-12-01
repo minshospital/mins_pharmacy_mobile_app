@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { showsDeliveryCode } from "../lib/delivery-code";
 import { showsInvoice } from "../lib/invoice-view";
 import type { OrderEventView } from "../lib/order-status";
 import { supabase } from "../lib/supabase";
@@ -55,6 +56,16 @@ async function loadInvoice(orderId: string): Promise<InvoiceView | null> {
   };
 }
 
+async function loadDeliveryCode(orderId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("delivery_otp_codes")
+    .select("code")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.code ?? null;
+}
+
 async function loadLatestProforma(orderId: string): Promise<ProformaView | null> {
   const { data: proforma, error } = await supabase
     .from("proformas")
@@ -106,6 +117,7 @@ export function useOrder(orderId: string) {
   const [proforma, setProforma] = useState<ProformaView | null>(null);
   const [invoice, setInvoice] = useState<InvoiceView | null>(null);
   const [events, setEvents] = useState<OrderEventView[]>([]);
+  const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -121,13 +133,15 @@ export function useOrder(orderId: string) {
         setError("We could not find this order.");
       } else {
         setOrder({ id: data.id, status: data.status, createdAt: data.created_at });
-        const [latestProforma, latestInvoice, orderEvents] = await Promise.all([
+        const [latestProforma, latestInvoice, orderEvents, code] = await Promise.all([
           loadLatestProforma(orderId),
           showsInvoice(data.status) ? loadInvoice(orderId) : Promise.resolve(null),
           loadEvents(orderId),
+          showsDeliveryCode(data.status) ? loadDeliveryCode(orderId) : Promise.resolve(null),
         ]);
         setProforma(latestProforma);
         setInvoice(latestInvoice);
+        setDeliveryCode(code);
         setEvents(orderEvents);
         setError(null);
       }
@@ -155,5 +169,5 @@ export function useOrder(orderId: string) {
     };
   }, [orderId, refresh]);
 
-  return { order, proforma, invoice, events, loading, error, refresh };
+  return { order, proforma, invoice, events, deliveryCode, loading, error, refresh };
 }
