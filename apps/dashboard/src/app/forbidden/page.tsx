@@ -8,7 +8,7 @@ export default function ForbiddenPage() {
         <Wordmark />
         <h1>Not allowed</h1>
         <p className="muted">Your role does not have access to this page.</p>
-        <Link href="/overview" className="button primary">
+        <Link href="/" className="button primary">
           Back to the dashboard
         </Link>
       </main>
