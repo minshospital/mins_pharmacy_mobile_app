@@ -12,6 +12,9 @@ const TITLES: readonly [RegExp, string][] = [
   [/^\/admin\/staff/, "Staff"],
   [/^\/admin\/settings/, "Delivery settings"],
   [/^\/admin\/access-log/, "Prescription access log"],
+  [/^\/admin\/cod/, "COD cash"],
+  [/^\/fulfilment/, "Packing and delivery"],
+  [/^\/rider/, "My deliveries"],
 ];
 
 const TODAY = new Intl.DateTimeFormat("en-IN", {

@@ -16,10 +16,23 @@ export interface NavSection {
   items: NavLink[];
 }
 
-// Hiding links is a convenience only; every admin page checks the role on the server.
+// Where each role lands after signing in: the first page it is allowed to open.
+export function landingPath(role: StaffRole): string {
+  if (role === "rider") return "/rider";
+  if (role === "packer") return "/fulfilment";
+  return "/overview";
+}
+
+// Hiding links is a convenience only; every page checks the role on the server.
 export function navSections(role: StaffRole, queueCount: number): NavSection[] {
-  const sections: NavSection[] = [
-    {
+  if (role === "rider") {
+    return [
+      { title: "Delivery", items: [{ label: "My deliveries", icon: "truck", href: "/rider" }] },
+    ];
+  }
+  const sections: NavSection[] = [];
+  if (role !== "packer") {
+    sections.push({
       title: "Work",
       items: [
         { label: "Overview", icon: "grid", href: "/overview" },
@@ -31,21 +44,19 @@ export function navSections(role: StaffRole, queueCount: number): NavSection[] {
           badge: queueCount,
         },
       ],
-    },
-    {
-      title: "Fulfilment",
-      items: [
-        { label: "Packing", icon: "box" },
-        { label: "Delivery", icon: "truck" },
-      ],
-    },
-  ];
+    });
+  }
+  sections.push({
+    title: "Fulfilment",
+    items: [{ label: "Packing and delivery", icon: "box", href: "/fulfilment" }],
+  });
   if (role === "admin") {
     sections.push({
       title: "Admin",
       items: [
         { label: "Staff", icon: "users", href: "/admin/staff" },
         { label: "Delivery settings", icon: "settings", href: "/admin/settings" },
+        { label: "COD cash", icon: "truck", href: "/admin/cod" },
         { label: "Access log", icon: "shield", href: "/admin/access-log" },
       ],
     });

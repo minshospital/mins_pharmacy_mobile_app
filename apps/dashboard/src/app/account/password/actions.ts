@@ -45,5 +45,5 @@ export async function changePassword(
     return { error: "Password changed, but we could not finish. Please try again." };
   }
 
-  redirect("/overview");
+  redirect("/");
 }

@@ -41,7 +41,7 @@ export function Sidebar({
 
   return (
     <nav className="sidebar" aria-label="Main">
-      <Link href="/overview" className="sidebar-brand" onClick={onNavigate}>
+      <Link href="/" className="sidebar-brand" onClick={onNavigate}>
         <Wordmark />
       </Link>
 

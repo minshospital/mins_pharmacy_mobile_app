@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
+import { getAssignedRiderId, listRiders } from "@/lib/fulfilment";
 import { getInvoiceSummary } from "@/lib/invoices";
 import { getOrderDetail } from "@/lib/orders";
 import { StatusChip } from "@/components/StatusChip";
 import { STATUS_LABELS } from "@/lib/status-labels";
 import { CancelOrder } from "./CancelOrder";
+import { FulfilmentPanel, type FulfilmentOptions } from "./FulfilmentPanel";
 import { InvoicePanel } from "./InvoicePanel";
 import { PrescriptionViewer } from "./PrescriptionViewer";
 import { ReviewActions, type ReviewOptions } from "./ReviewActions";
@@ -15,16 +17,19 @@ import { ReviewActions, type ReviewOptions } from "./ReviewActions";
 export const dynamic = "force-dynamic";
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
-  const { supabase, role } = await requireStaff(["pharmacist", "admin"]);
+  const { supabase, role } = await requireStaff(["pharmacist", "packer", "admin"]);
   const id = z
     .string()
     .uuid()
     .safeParse((await params).id);
   if (!id.success) notFound();
 
-  const [order, invoice] = await Promise.all([
+  const canAssign = role === "pharmacist" || role === "admin";
+  const [order, invoice, riderId, riders] = await Promise.all([
     getOrderDetail(supabase, id.data),
     getInvoiceSummary(supabase, id.data),
+    getAssignedRiderId(supabase, id.data),
+    canAssign ? listRiders(supabase) : Promise.resolve([]),
   ]);
   if (!order) notFound();
 
@@ -37,17 +42,32 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     canBuildProforma: isPharmacist && next.has("proforma_sent"),
   };
   const canCancel = canActorTransition(order.status, "cancelled", role);
+  const fulfilment: FulfilmentOptions = {
+    canStartPacking: canActorTransition(order.status, "packing", role),
+    canAssignRider:
+      canAssign && ["paid", "cod_confirmed", "packing", "delivery_failed"].includes(order.status),
+    canDispatch: canActorTransition(order.status, "out_for_delivery", role),
+  };
+  const riderName = riderId
+    ? (riders.find((r) => r.id === riderId)?.full_name ?? "Assigned")
+    : null;
+  // Packers see what they need to pack and ship, not the prescription.
+  const isPacker = role === "packer";
   const address = order.address;
 
   return (
     <div className="order-layout">
       <div className="order-main">
         <p>
-          <Link href="/queue" className="back-link">
-            ← Queue
+          <Link href={isPacker ? "/fulfilment" : "/queue"} className="back-link">
+            ← {isPacker ? "Fulfilment" : "Queue"}
           </Link>
         </p>
-        <PrescriptionViewer photoIds={order.prescriptions.map((p) => p.id)} />
+        {isPacker ? (
+          <p className="muted">Prescriptions are visible to pharmacists and admins only.</p>
+        ) : (
+          <PrescriptionViewer photoIds={order.prescriptions.map((p) => p.id)} />
+        )}
       </div>
       <aside className="order-side stack">
         <div>
@@ -58,13 +78,23 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <p className="muted">Submitted {formatIst(order.created_at)}</p>
         </div>
 
-        <ReviewActions orderId={order.id} options={options} />
+        {!isPacker && <ReviewActions orderId={order.id} options={options} />}
 
-        <InvoicePanel
+        {!isPacker && (
+          <InvoicePanel
+            orderId={order.id}
+            invoice={invoice}
+            canLink={isPharmacist && next.has("invoice_created")}
+            canRelease={isPharmacist && next.has("payment_pending")}
+          />
+        )}
+
+        <FulfilmentPanel
           orderId={order.id}
-          invoice={invoice}
-          canLink={isPharmacist && next.has("invoice_created")}
-          canRelease={isPharmacist && next.has("payment_pending")}
+          options={fulfilment}
+          riders={riders}
+          currentRiderId={riderId}
+          riderName={riderName}
         />
 
         {address && (
