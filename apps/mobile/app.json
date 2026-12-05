@@ -16,7 +16,8 @@
         "expo-image-picker",
         {
           "cameraPermission": "Allow camera access to photograph your prescription.",
-          "photosPermission": "Allow photo access to attach your prescription."
+          "photosPermission": "Allow photo access to attach your prescription.",
+          "microphonePermission": false
         }
       ],
       [
@@ -25,6 +26,12 @@
           "defaultChannel": "order-updates"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ec643f8f-2218-493e-a226-ccb8eea311f8"
+      }
+    },
+    "owner": "minshospital"
   }
 }
