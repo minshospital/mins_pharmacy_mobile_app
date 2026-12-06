@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.remember/
+*.log
+.DS_Store
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# local tool output
+.playwright-mcp/
+# Expo local state
+.expo/
