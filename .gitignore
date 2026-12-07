@@ -14,3 +14,8 @@ next-env.d.ts
 .playwright-mcp/
 # Expo local state
 .expo/
+
+# Firebase client config and service-account keys (kept out of git)
+apps/mobile/google-services.json
+*-firebase-adminsdk-*.json
+*-fcm*.json
