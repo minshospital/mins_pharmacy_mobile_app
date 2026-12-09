@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { AddressSchema, InvoiceSchema } from "./schemas.ts";
+import {
+  AddressSchema,
+  InvoiceSchema,
+  OtpCodeSchema,
+  PasswordSchema,
+  SignInSchema,
+  SignUpSchema,
+} from "./schemas.ts";
 import { MockPharmacyProvider } from "./mock-pharmacy-provider.ts";
 
 const validInvoice = {
@@ -85,5 +92,50 @@ describe("MockPharmacyProvider", () => {
   it("searches medicines by name", async () => {
     const result = await new MockPharmacyProvider().searchMedicines("paracetamol");
     expect(result.ok && result.value.length).toBe(1);
+  });
+});
+
+describe("customer auth schemas", () => {
+  it("normalises the email on sign-up", () => {
+    const parsed = SignUpSchema.parse({
+      fullName: "  Asha Rao ",
+      email: " Asha@Example.COM ",
+      password: "Sup3rsecret",
+    });
+    expect(parsed).toEqual({
+      fullName: "Asha Rao",
+      email: "asha@example.com",
+      password: "Sup3rsecret",
+    });
+  });
+
+  it.each([
+    ["short", "Ab1"],
+    ["no digit", "Abcdefghi"],
+    ["no uppercase", "abcdefg1"],
+    ["no lowercase", "ABCDEFG1"],
+    ["too long", `Aa1${"x".repeat(70)}`],
+  ])("rejects a %s password", (_name, password) => {
+    expect(PasswordSchema.safeParse(password).success).toBe(false);
+  });
+
+  it("rejects an empty name and a malformed email", () => {
+    expect(
+      SignUpSchema.safeParse({ fullName: " ", email: "a@b.co", password: "Sup3rsecret" }).success,
+    ).toBe(false);
+    expect(
+      SignUpSchema.safeParse({ fullName: "A", email: "nope", password: "Sup3rsecret" }).success,
+    ).toBe(false);
+  });
+
+  it("does not apply the password policy on sign-in", () => {
+    expect(SignInSchema.safeParse({ email: "a@b.co", password: "old" }).success).toBe(true);
+    expect(SignInSchema.safeParse({ email: "a@b.co", password: "" }).success).toBe(false);
+  });
+
+  it("accepts only a 6 digit code", () => {
+    expect(OtpCodeSchema.safeParse("123456").success).toBe(true);
+    expect(OtpCodeSchema.safeParse("12345").success).toBe(false);
+    expect(OtpCodeSchema.safeParse("12345a").success).toBe(false);
   });
 });
