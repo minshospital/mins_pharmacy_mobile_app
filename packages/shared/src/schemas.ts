@@ -8,6 +8,33 @@ export const IndianMobileSchema = z
   .string()
   .regex(/^\+91[6-9][0-9]{9}$/, "Enter a valid Indian mobile number");
 
+export const EmailSchema = z.string().trim().toLowerCase().email("Enter a valid email address");
+
+// Mirrors the Supabase Auth policy (supabase/config.toml) so people see the rule before the server rejects it.
+export const PasswordSchema = z
+  .string()
+  .min(8, "Use at least 8 characters")
+  .max(72, "Use at most 72 characters")
+  .regex(/[a-z]/, "Include a lowercase letter")
+  .regex(/[A-Z]/, "Include an uppercase letter")
+  .regex(/[0-9]/, "Include a digit");
+
+export const OtpCodeSchema = z.string().regex(/^[0-9]{6}$/, "Enter the 6 digit code");
+
+export const SignUpSchema = z.object({
+  fullName: z.string().trim().min(1, "Enter your name").max(100),
+  email: EmailSchema,
+  password: PasswordSchema,
+});
+export type SignUp = z.infer<typeof SignUpSchema>;
+
+// Sign-in only checks the shape: the server decides whether the password is right.
+export const SignInSchema = z.object({
+  email: EmailSchema,
+  password: z.string().min(1, "Enter your password").max(72),
+});
+export type SignIn = z.infer<typeof SignInSchema>;
+
 export const AddressSchema = z.object({
   recipientName: z.string().trim().min(1).max(100),
   phone: IndianMobileSchema,
@@ -93,10 +120,7 @@ export const CreateStaffSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
   fullName: z.string().trim().min(1, "Enter the staff member's name").max(100),
   role: StaffRoleSchema,
-  temporaryPassword: z
-    .string()
-    .min(12, "The temporary password needs at least 12 characters")
-    .max(72),
+  temporaryPassword: PasswordSchema.min(12, "The temporary password needs at least 12 characters"),
 });
 export type CreateStaff = z.infer<typeof CreateStaffSchema>;
 

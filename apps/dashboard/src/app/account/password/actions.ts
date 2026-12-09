@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { PasswordSchema as AuthPasswordSchema } from "@minshospital/shared/schemas";
 import { requireStaff } from "@/lib/auth";
 import { STAFF_ROLES } from "@/lib/roles";
 import { logServerError } from "@/lib/log";
@@ -12,7 +13,7 @@ export interface PasswordState {
 
 const PasswordSchema = z
   .object({
-    password: z.string().min(12, "Use at least 12 characters").max(72),
+    password: AuthPasswordSchema.min(12, "Use at least 12 characters"),
     confirm: z.string(),
   })
   .refine((v) => v.password === v.confirm, { message: "The two passwords do not match" });

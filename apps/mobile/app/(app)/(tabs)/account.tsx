@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAccount } from "../../../src/hooks/useAccount";
@@ -10,7 +10,18 @@ import { colors } from "../../../src/ui/theme";
 
 export default function AccountScreen() {
   const router = useRouter();
-  const { account, error, signingOut, signOut } = useAccount();
+  const { account, error, signingOut, deleting, signOut, deleteAccount } = useAccount();
+
+  function confirmDelete() {
+    Alert.alert(
+      "Delete your account?",
+      "Your name, email, addresses and prescription photos will be removed. Past orders and invoices are kept for the pharmacy's legal records but are no longer linked to you. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => void deleteAccount() },
+      ],
+    );
+  }
 
   return (
     <Screen header={<Header title="Account" />} edges={["top"]}>
@@ -20,7 +31,7 @@ export default function AccountScreen() {
         </View>
         <View style={styles.profileText}>
           <Text style={styles.name}>{account.name ?? "Welcome"}</Text>
-          {account.phone ? <Text style={styles.phone}>{account.phone}</Text> : null}
+          {account.email ? <Text style={styles.email}>{account.email}</Text> : null}
         </View>
       </View>
       <View>
@@ -33,6 +44,12 @@ export default function AccountScreen() {
           label={signingOut ? "Logging out…" : "Logout"}
           danger
           onPress={() => void signOut()}
+        />
+        <ListRow
+          icon="trash-outline"
+          label={deleting ? "Deleting account…" : "Delete account"}
+          danger
+          onPress={confirmDelete}
         />
       </View>
       <ErrorText message={error} />
@@ -59,5 +76,5 @@ const styles = StyleSheet.create({
   },
   profileText: { flex: 1, gap: 2 },
   name: { fontSize: 22, fontWeight: "700", color: colors.text },
-  phone: { fontSize: 16, color: colors.muted },
+  email: { fontSize: 16, color: colors.muted },
 });

@@ -65,7 +65,7 @@ describe("CreateStaffSchema", () => {
     email: " Staff@Example.com ",
     fullName: "Test Staff",
     role: "pharmacist",
-    temporaryPassword: "a-long-temp-pass",
+    temporaryPassword: "A-long-temp-pass-1",
   };
 
   it("normalises the email", () => {
@@ -78,6 +78,12 @@ describe("CreateStaffSchema", () => {
     expect(CreateStaffSchema.safeParse({ ...valid, temporaryPassword: "short" }).success).toBe(
       false,
     );
+  });
+
+  it("refuses a long password the auth server would reject as weak", () => {
+    expect(
+      CreateStaffSchema.safeParse({ ...valid, temporaryPassword: "a-long-temp-pass" }).success,
+    ).toBe(false);
   });
 });
 
