@@ -25,13 +25,13 @@ The audience is everyday Indian customers, including older people. The app shoul
 
 ## 3. Navigation (routes)
 
-| Route          | File                        | Purpose                                                  |
-| -------------- | --------------------------- | -------------------------------------------------------- |
-| `/login`       | `app/(auth)/login.tsx`      | Phone number and OTP login                               |
-| `/`            | `app/(app)/index.tsx`       | Home: list of my orders, plus "Upload a prescription"    |
-| `/orders/new`  | `app/(app)/orders/new.tsx`  | New order: add prescription photos and choose an address |
-| `/orders/[id]` | `app/(app)/orders/[id].tsx` | Order detail: status, quote review, invoice, COD         |
-| `/addresses`   | `app/(app)/addresses.tsx`   | Add a delivery address                                   |
+| Route          | File                        | Purpose                                                         |
+| -------------- | --------------------------- | --------------------------------------------------------------- |
+| `/login`       | `app/(auth)/login.tsx`      | Email and password login (also `/signup`, `/verify`, `/forgot`) |
+| `/`            | `app/(app)/index.tsx`       | Home: list of my orders, plus "Upload a prescription"           |
+| `/orders/new`  | `app/(app)/orders/new.tsx`  | New order: add prescription photos and choose an address        |
+| `/orders/[id]` | `app/(app)/orders/[id].tsx` | Order detail: status, quote review, invoice, COD                |
+| `/addresses`   | `app/(app)/addresses.tsx`   | Add a delivery address                                          |
 
 `app/_layout.tsx` sends a signed-out user to `/login` and a signed-in user to `/`. Keep this logic.
 There is currently **no header, tab bar or back-button styling**, so a design for these is needed. A suggested layout is a bottom tab bar with **Orders**, **Upload** and **Account**, plus a stack header on the detail screens.
@@ -40,20 +40,12 @@ There is currently **no header, tab bar or back-button styling**, so a design fo
 
 ### 4.1 Login (`/login`)
 
-There are two steps on one screen.
+Customers sign in with email and password. Four screens in `app/(auth)/`:
 
-**Step "phone"**
-
-- Title: "Mins Hospital Pharmacy"
-- Input: Mobile number. Numeric keypad, placeholder `98765 43210`, max 14 characters. A fixed **+91** prefix would help.
-- Button: **Send code**. Shows a spinner while busy.
-
-**Step "code"**
-
-- Text: "Enter the 6 digit code sent by SMS"
-- Input: a 6-digit code on a numeric keypad. This is a good place for 6 separate OTP boxes.
-- Button: **Verify**. Shows a spinner while busy.
-- Link: **Use a different number**, which goes back to the phone step.
+- **`/login`**: Email and Password fields, **Log in** button, links to **Forgot password?** and **Create an account**. An account whose email is not confirmed yet is sent to `/verify` and a new code is emailed.
+- **`/signup`**: Full name, Email and Password (8 or more characters with upper case, lower case and a digit). **Create account** emails a 6 digit code and opens `/verify`.
+- **`/verify`**: "Enter the 6 digit code" with 6 OTP boxes, **Verify** button and a 45 second resend timer. A correct code signs the customer in.
+- **`/forgot`**: step 1 asks for the email and sends a code; step 2 takes the code and a new password.
 
 **Shared:** an error message in red appears below, for example for a wrong code or too many attempts.
 Nice additions: a resend-code timer, and the pharmacy licence number and pharmacist name in the footer (a compliance requirement; placeholder text is fine).
@@ -178,11 +170,14 @@ All hooks are in `apps/mobile/src/hooks/`.
 ```ts
 useSession(): { session, loading }
 
-useOtpLogin(): {
-  step: "phone" | "code"; busy: boolean; error: string | null;
-  requestCode(phone: string): Promise<void>;
-  verifyCode(code: string): Promise<void>;
-  changeNumber(): void;
+useAuthActions(): {
+  busy: boolean; error: string | null;
+  signUp(input: { fullName: string; email: string; password: string }): Promise<AuthResult>;
+  confirmSignUp(email: string, code: string): Promise<AuthResult>;
+  resendSignUpCode(email: string): Promise<AuthResult>;
+  signIn(input: { email: string; password: string }): Promise<AuthResult>;
+  requestReset(email: string): Promise<AuthResult>;
+  confirmReset(input: { email: string; code: string; newPassword: string }): Promise<AuthResult>;
 }
 
 useOrders(): {
@@ -242,7 +237,7 @@ Money is stored as **integers in paise**. Format it with `formatRupees(paise)` f
 
 These are not built yet. Design them, and add simple screens where noted.
 
-- **Account screen**: the user's phone number, a **Log out** button (call `supabase.auth.signOut()` from `src/lib/supabase`), a list of saved addresses, and links to Privacy Policy and Terms.
+- **Account screen**: the user's name and email, a **Log out** button (call `supabase.auth.signOut()` from `src/lib/supabase`), a list of saved addresses, and links to Privacy Policy and Terms.
 - **Pharmacy info**: the licence number and registered pharmacist name, visible somewhere permanent, such as the Account screen or the login footer. This is a legal requirement in India.
 - **Order detail extras**: the status timeline, prescription photo thumbnails, the delivery address, and a reason banner when the order is rejected or needs a clearer photo.
 - **Loading skeletons** for lists and the order detail, plus **offline and error states** with a Retry button.

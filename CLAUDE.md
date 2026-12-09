@@ -51,7 +51,7 @@ Order states (keep ONE state machine in `packages/shared`, and make every transi
 
 Customer app
 
-- Phone number login with OTP
+- Email and password login; the address is confirmed once with a 6 digit code emailed through Resend (phone OTP waits for DLT registration)
 - Prescription photo upload (several photos per order)
 - Saved addresses and delivery pincode check
 - Proforma review: approve, reject or request changes
@@ -106,6 +106,7 @@ Compliance and security
 - Refill reminders
 - Failed delivery handling workflow
 - Reports on sales, COD cash and top medicines
+- Phone verification by SMS or WhatsApp OTP, once DLT registration is done
 - iPhone release (Apple Developer account)
 
 Do not build Phase 2 items unless asked. Keep the data model open enough that they can be added without rewrites.
@@ -153,7 +154,7 @@ Security and privacy
 - Never log prescription content, phone numbers, addresses or tokens. Mask them in error reports.
 - Secrets come from environment variables. Commit a `.env.example` with names only, never real values.
 - Verify Razorpay webhook signatures. Make webhook handling idempotent so a repeated event cannot double-pay or double-ship an order. Confirm payment status on the server; never trust the client.
-- Rate-limit OTP requests and add attempt limits to prevent abuse.
+- Rate-limit email code requests and add attempt limits to prevent abuse (Supabase Auth limits in `supabase/config.toml`).
 
 Mobile (Expo)
 
@@ -199,6 +200,7 @@ PHARMACY_API_KEY                 # server only, once confirmed
 WHATSAPP_ACCESS_TOKEN            # server only
 WHATSAPP_PHONE_NUMBER_ID
 EXPO_ACCESS_TOKEN                # server only, optional (Expo enhanced push security)
+RESEND_API_KEY                   # server only, SMTP password for Supabase Auth emails (set in the Supabase dashboard)
 EXPO_PUBLIC_SUPABASE_URL
 EXPO_PUBLIC_SUPABASE_ANON_KEY
 ```
@@ -228,7 +230,7 @@ pnpm --filter @minshospital/dashboard dev    # staff dashboard on http://localho
 pnpm --filter @minshospital/mobile start     # Expo dev server for the customer app
 ```
 
-Staff sign in to the dashboard with email and password; customers use phone OTP in the mobile app. A new auth user is always a `customer`. An admin creates staff logins on `/admin/staff` with a temporary password; `admin_onboard_staff` then sets the role and `must_change_password`, and the staff member must set their own password at `/account/password` before using the dashboard. Role changes go through `admin_set_staff_role` (admins cannot change their own role). The dashboard reads Supabase env vars on the server only (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) and uses the service role only for two things: signing prescription URLs after `log_prescription_view` has passed, and creating (or rolling back) a staff auth user in the admin-only `createStaffAction`. Next.js 16 uses `src/proxy.ts` (formerly middleware) for session refresh.
+Staff sign in to the dashboard with email and password; customers sign up in the mobile app with email and password and confirm the address with a 6 digit emailed code (`signUp`, then `verifyOtp` with type `signup`). Forgot password uses the same code (type `recovery`). The auth emails go through Resend SMTP and the templates in `supabase/templates` show `{{ .Token }}`, never a link. The phone number is only a delivery contact on addresses, not an identity. The password policy (8 or more characters with upper case, lower case and a digit) lives in `supabase/config.toml` and the shared `PasswordSchema`, which staff passwords also follow. A new auth user is always a `customer`. Customers can delete their account in the app: the `delete-account` Edge Function calls `anonymise_customer` (service role only), which clears the name, phone, addresses, push tokens and prescription images, keeps orders and invoices for record retention, and bans and renames the login; it refuses while an order is in progress. An admin creates staff logins on `/admin/staff` with a temporary password; `admin_onboard_staff` then sets the role and `must_change_password`, and the staff member must set their own password at `/account/password` before using the dashboard. Role changes go through `admin_set_staff_role` (admins cannot change their own role). The dashboard reads Supabase env vars on the server only (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) and uses the service role only for two things: signing prescription URLs after `log_prescription_view` has passed, and creating (or rolling back) a staff auth user in the admin-only `createStaffAction`. Next.js 16 uses `src/proxy.ts` (formerly middleware) for session refresh.
 
 The Supabase CLI is a dev dependency, so always run it through `pnpm exec`. Edge Functions live in `supabase/functions` and import pure logic from `packages/shared` (relative imports carry `.ts` extensions so Deno can resolve them). Keep decision logic in `packages/shared` behind ports and keep the functions thin.
 
