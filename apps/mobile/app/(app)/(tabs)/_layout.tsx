@@ -1,9 +1,13 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { UploadTabButton } from "../../../src/ui/UploadTabButton";
 import { colors } from "../../../src/ui/theme";
 
+const TAB_BAR_HEIGHT = 72;
+
 export default function TabsLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -11,7 +15,13 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 13, fontWeight: "600" },
-        tabBarStyle: { height: 72, paddingTop: 6, borderTopColor: colors.border },
+        // A fixed height replaces the default inset handling, so add the system nav bar height here.
+        tabBarStyle: {
+          height: TAB_BAR_HEIGHT + bottom,
+          paddingTop: 6,
+          paddingBottom: bottom,
+          borderTopColor: colors.border,
+        },
       }}
     >
       <Tabs.Screen
