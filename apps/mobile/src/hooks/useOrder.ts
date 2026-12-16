@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import * as Crypto from "expo-crypto";
 import { showsDeliveryCode } from "../lib/delivery-code";
 import { showsInvoice } from "../lib/invoice-view";
 import type { OrderEventView } from "../lib/order-status";
@@ -155,7 +156,7 @@ export function useOrder(orderId: string) {
   useEffect(() => {
     void refresh();
     const channel = supabase
-      .channel(`order-${orderId}`)
+      .channel(`order-${orderId}-${Crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${orderId}` },

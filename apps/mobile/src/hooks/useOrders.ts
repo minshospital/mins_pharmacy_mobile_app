@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import * as Crypto from "expo-crypto";
 import { supabase } from "../lib/supabase";
 
 export type OrderSummary = { id: string; status: string; createdAt: string };
@@ -24,8 +25,10 @@ export function useOrders() {
 
   useEffect(() => {
     void refresh();
+    // A unique name per subscription: removeChannel is async, so a fixed name can still
+    // resolve to the previous, already subscribed channel after navigating back.
     const channel = supabase
-      .channel("my-orders")
+      .channel(`my-orders-${Crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
         void refresh();
       })
